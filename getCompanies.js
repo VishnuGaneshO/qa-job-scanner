@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const BASE_URL = 'https://infopark.in/companies';
-const OUTPUT_FILE = path.join(__dirname, 'companies.json');
+const OUTPUT_FILE = path.join(__dirname, 'infopark_companies.json');
 const STATE_FILE = path.join(__dirname, 'state.json');
 
 /**

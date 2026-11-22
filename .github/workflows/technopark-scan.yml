@@ -1,8 +1,8 @@
-name: Daily QA Scanner
+name: Technopark Career Workflow
 
 on:
   schedule:
-    - cron: '30 1 * * *' # 7:00 AM IST daily (1:30 AM UTC)
+    - cron: '0 2 * * *' # 7:30 AM IST daily (2:00 AM UTC)
   workflow_dispatch:
 
 permissions:
@@ -29,19 +29,20 @@ jobs:
       - name: Install Playwright Chromium with system dependencies
         run: npx playwright install --with-deps chromium
 
-      - name: Run QA Scanner
+      - name: Run Technopark QA Scanner
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: node scanner.js
+        run: node scanner.js technopark
 
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add results.csv OPEN_ROLES.md
+          git add technopark_qa_job_results.csv TECHNOPARK_OPEN_ROLES.md
           if git diff --staged --quiet; then
             echo "No changes in scan results."
           else
-            git commit -m "chore: automated QA scan results update [skip ci]"
+            git commit -m "chore: automated Technopark QA scan results update [skip ci]"
+            git pull --rebase origin main
             git push origin main
           fi

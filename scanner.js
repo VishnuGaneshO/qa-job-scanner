@@ -3,13 +3,28 @@ const { GoogleGenAI, Type } = require('@google/genai');
 const fs = require('fs');
 const path = require('path');
 
-const COMPANIES_FILE = path.join(__dirname, 'companies.json');
-const RESULTS_FILE = path.join(__dirname, 'results.csv');
-const REPORT_FILE = path.join(__dirname, 'OPEN_ROLES.md');
+// Target definitions for Infopark and Technopark
+const TARGET_CONFIGS = {
+  infopark: {
+    id: 'infopark',
+    title: 'Infopark',
+    companiesFile: path.join(__dirname, 'infopark_companies.json'),
+    resultsFile: path.join(__dirname, 'infopark_qa_job_results.csv'),
+    reportFile: path.join(__dirname, 'INFOPARK_OPEN_ROLES.md'),
+  },
+  technopark: {
+    id: 'technopark',
+    title: 'Technopark',
+    companiesFile: path.join(__dirname, 'technopark_companies.json'),
+    resultsFile: path.join(__dirname, 'technopark_qa_job_results.csv'),
+    reportFile: path.join(__dirname, 'TECHNOPARK_OPEN_ROLES.md'),
+  }
+};
 
 const CONCURRENCY = 5;
 const TIMEOUT_MS = 15000;
 const COMPANY_HARD_TIMEOUT_MS = 30000;
+const GEMINI_MODEL = 'gemini-3.8-flash';
 
 // Known ATS and job board platforms
 const ATS_REGEX = /zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|personio/i;
@@ -203,7 +218,7 @@ async function findCareersUrl(page, originUrl) {
 }
 
 /**
- * Calls Gemini 2.5 Flash to verify active QA job openings.
+ * Calls Gemini 3.8 Flash to verify active QA job openings.
  */
 async function verifyJobsWithGemini(companyName, careersUrl, text, links) {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -247,7 +262,7 @@ Return a valid JSON object matching the requested schema. If no suitable active 
 
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: GEMINI_MODEL,
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
@@ -323,7 +338,7 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId) {
     return [];
   }
 
-  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Gemini: ${comp.name}`);
+  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Gemini (${GEMINI_MODEL}): ${comp.name}`);
 
   // Step 5: Gemini Verification
   const confirmedJobs = await verifyJobsWithGemini(comp.name, careersUrl, pageText, pageLinks);
@@ -385,9 +400,9 @@ async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerI
 }
 
 /**
- * Generates clean OPEN_ROLES.md containing ONLY companies with confirmed active QA roles.
+ * Generates clean Markdown report containing ONLY companies with confirmed active QA roles.
  */
-function generateOpenRolesMarkdown(confirmedOpenings, totalCompaniesScanned) {
+function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompaniesScanned) {
   const now = new Date();
   const istDateString = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'full',
@@ -395,11 +410,12 @@ function generateOpenRolesMarkdown(confirmedOpenings, totalCompaniesScanned) {
     timeZone: 'Asia/Kolkata'
   }).format(now);
 
-  let md = `# Infopark QA Scanner - Confirmed Active QA Roles\n\n`;
+  let md = `# ${targetConfig.title} QA Scanner - Confirmed Active QA Roles\n\n`;
+  md += `> **Tech Zone / Park:** ${targetConfig.title}  \n`;
   md += `> **Last Scan:** ${istDateString}  \n`;
   md += `> **Total Companies Checked:** ${totalCompaniesScanned}  \n`;
   md += `> **Confirmed Active QA Openings:** ${confirmedOpenings.length}  \n`;
-  md += `> **AI Verification:** Powered by Gemini 2.5 Flash (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `> **AI Verification:** Powered by Gemini 3.8 Flash (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
 
@@ -420,22 +436,49 @@ function generateOpenRolesMarkdown(confirmedOpenings, totalCompaniesScanned) {
   return md;
 }
 
-async function runScanner(customLimit = null) {
-  if (!fs.existsSync(COMPANIES_FILE)) {
-    console.error(`Companies file not found at ${COMPANIES_FILE}. Run getCompanies.js first.`);
+/**
+ * Determines target configuration from CLI arguments or environment variable.
+ */
+function resolveTargetConfig(explicitTarget = null) {
+  if (explicitTarget && TARGET_CONFIGS[explicitTarget.toLowerCase()]) {
+    return TARGET_CONFIGS[explicitTarget.toLowerCase()];
+  }
+
+  const args = process.argv.slice(2);
+  for (const arg of args) {
+    const lower = arg.toLowerCase().replace(/^-+/, '');
+    if (TARGET_CONFIGS[lower]) {
+      return TARGET_CONFIGS[lower];
+    }
+  }
+
+  if (process.env.TARGET && TARGET_CONFIGS[process.env.TARGET.toLowerCase()]) {
+    return TARGET_CONFIGS[process.env.TARGET.toLowerCase()];
+  }
+
+  console.log(`[Scanner] No target specified (infopark|technopark). Defaulting to 'infopark'.`);
+  return TARGET_CONFIGS.infopark;
+}
+
+async function runScanner(targetArg = null, customLimit = null) {
+  const targetConfig = resolveTargetConfig(targetArg);
+  const companiesFile = targetConfig.companiesFile;
+  const resultsFile = targetConfig.resultsFile;
+  const reportFile = targetConfig.reportFile;
+
+  if (!fs.existsSync(companiesFile)) {
+    console.error(`Companies file not found at ${companiesFile}. Scrape the company list first.`);
     process.exit(1);
   }
 
-  const allCompanies = JSON.parse(fs.readFileSync(COMPANIES_FILE, 'utf8'));
+  const allCompanies = JSON.parse(fs.readFileSync(companiesFile, 'utf8'));
 
-  // Support CLI limit argument: e.g. node scanner.js --limit 10
+  // Support CLI limit argument: e.g. node scanner.js infopark --limit 10
   const args = process.argv.slice(2);
   let limit = customLimit;
   const limitIdx = args.indexOf('--limit');
   if (limitIdx !== -1 && args[limitIdx + 1]) {
     limit = parseInt(args[limitIdx + 1], 10);
-  } else if (args[0] && !isNaN(parseInt(args[0], 10))) {
-    limit = parseInt(args[0], 10);
   } else if (process.env.SCAN_LIMIT) {
     limit = parseInt(process.env.SCAN_LIMIT, 10);
   }
@@ -444,9 +487,12 @@ async function runScanner(customLimit = null) {
   const total = companies.length;
 
   console.log(`\n======================================================`);
-  console.log(`Infopark QA Scanner - Gemini AI Verified (Concurrency: ${CONCURRENCY})`);
-  console.log(`Scanning ${total} companies (${limit ? 'Test run limit: ' + limit : 'Full list of ' + allCompanies.length})`);
-  console.log(`AI Model: gemini-2.5-flash | Filter: Mid-Senior QA (3–6 yrs)`);
+  console.log(`${targetConfig.title} QA Scanner - Gemini AI Verified (Concurrency: ${CONCURRENCY})`);
+  console.log(`Source File: ${path.basename(companiesFile)}`);
+  console.log(`Scanning: ${total} companies (${limit ? 'Test run limit: ' + limit : 'Full list of ' + allCompanies.length})`);
+  console.log(`AI Model: ${GEMINI_MODEL} | Filter: Mid-Senior QA (3–6 yrs)`);
+  console.log(`CSV Output: ${path.basename(resultsFile)}`);
+  console.log(`Markdown Output: ${path.basename(reportFile)}`);
   console.log(`======================================================\n`);
 
   const startTime = Date.now();
@@ -488,7 +534,7 @@ async function runScanner(customLimit = null) {
   console.log(`\nScan completed in ${totalTimeSec} seconds (${(totalTimeSec / 60).toFixed(1)} minutes).`);
   console.log(`Total verified active QA openings found: ${allConfirmedJobs.length}`);
 
-  // 1. Overwrite results.csv with ONLY confirmed active openings
+  // 1. Overwrite CSV with ONLY confirmed active openings
   // Exact columns: Company Name, Job Title, Experience, Direct Job Link
   const csvHeader = 'Company Name,Job Title,Experience,Direct Job Link\n';
   const csvRows = allConfirmedJobs.map(job => [
@@ -498,13 +544,13 @@ async function runScanner(customLimit = null) {
     escapeCsv(job.directJobLink)
   ].join(',')).join('\n') + (allConfirmedJobs.length > 0 ? '\n' : '');
 
-  fs.writeFileSync(RESULTS_FILE, csvHeader + csvRows, 'utf8');
-  console.log(`Successfully overwritten fresh results in: ${RESULTS_FILE} (${allConfirmedJobs.length} rows)`);
+  fs.writeFileSync(resultsFile, csvHeader + csvRows, 'utf8');
+  console.log(`Successfully written fresh results to: ${resultsFile} (${allConfirmedJobs.length} rows)`);
 
-  // 2. Overwrite OPEN_ROLES.md with ONLY confirmed active openings
-  const markdownReport = generateOpenRolesMarkdown(allConfirmedJobs, total);
-  fs.writeFileSync(REPORT_FILE, markdownReport, 'utf8');
-  console.log(`Successfully generated report in: ${REPORT_FILE}`);
+  // 2. Overwrite Markdown report with ONLY confirmed active openings
+  const markdownReport = generateOpenRolesMarkdown(targetConfig, allConfirmedJobs, total);
+  fs.writeFileSync(reportFile, markdownReport, 'utf8');
+  console.log(`Successfully generated report in: ${reportFile}`);
 
   return allConfirmedJobs;
 }
@@ -518,4 +564,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runScanner, verifyJobsWithGemini };
+module.exports = { runScanner, verifyJobsWithGemini, TARGET_CONFIGS, resolveTargetConfig };
