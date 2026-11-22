@@ -31,7 +31,7 @@ jobs:
 
       - name: Run Infopark QA Scanner
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node scanner.js infopark
 
       - name: Commit and push changes

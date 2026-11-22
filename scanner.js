@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const { GoogleGenAI, Type } = require('@google/genai');
+const Groq = require('groq-sdk');
 const fs = require('fs');
 const path = require('path');
 
@@ -24,43 +24,72 @@ const TARGET_CONFIGS = {
 const CONCURRENCY = 5;
 const TIMEOUT_MS = 15000;
 const COMPANY_HARD_TIMEOUT_MS = 30000;
-const GEMINI_MODEL = 'gemini-3.8-flash';
+
+// Groq API Configuration
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between calls to stay under 12,000 TPM limit
+const MAX_TEXT_CHARS = 2000;      // Trim extracted text to max 2,000 characters around QA keywords
+const MAX_LINKS_COUNT = 25;       // Max 25 job-related clickable links
 
 // Known ATS and job board platforms
 const ATS_REGEX = /zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|personio/i;
 
-// Pre-filter regex: Only call Gemini if the career page text mentions QA/testing
+// Pre-filter regex: Only call Groq if the career page text mentions QA/testing
 const QA_PREFILTER_REGEX = /\b(QA|Quality\s+Analyst|Quality\s+Assurance|Software\s+Tester|Test\s+Engineer|Tester|Testing|SDET|Automation\s+Engineer|Selenium|Playwright|Cypress|Test\s+Automation)\b/i;
 
-// Strict JSON schema for Gemini response
-const GEMINI_JOB_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    matchingJobs: {
-      type: Type.ARRAY,
-      description: "List of currently open, active QA/testing job vacancies suitable for 3-6 years of experience.",
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          jobTitle: {
-            type: Type.STRING,
-            description: "The exact title of the open QA role."
-          },
-          experienceRequired: {
-            type: Type.STRING,
-            description: "Experience required as stated (e.g. '3-5 years', '4+ years', 'Not stated')."
-          },
-          directJobUrl: {
-            type: Type.STRING,
-            description: "The direct clickable URL for this job vacancy from the extracted links list, or the career page URL if inline."
-          }
-        },
-        required: ["jobTitle", "experienceRequired", "directJobUrl"]
+// Rate-limiting lock for Groq API calls
+let lastGroqCallTimestamp = 0;
+let groqQueue = Promise.resolve();
+
+/**
+ * Enforces a sequential queue with at least 3-second spacing between Groq calls.
+ */
+async function callGroqWithRateLimit(taskFn) {
+  return new Promise((resolve, reject) => {
+    groqQueue = groqQueue.then(async () => {
+      try {
+        const now = Date.now();
+        const elapsed = now - lastGroqCallTimestamp;
+        if (lastGroqCallTimestamp > 0 && elapsed < GROQ_CALL_DELAY_MS) {
+          const waitTime = GROQ_CALL_DELAY_MS - elapsed;
+          await new Promise(r => setTimeout(r, waitTime));
+        }
+        lastGroqCallTimestamp = Date.now();
+        const result = await taskFn();
+        resolve(result);
+      } catch (err) {
+        reject(err);
       }
-    }
-  },
-  required: ["matchingJobs"]
-};
+    });
+  });
+}
+
+/**
+ * Trims text to maxChars centered around the first occurrence of QA keywords.
+ */
+function extractSnippetAroundQa(text, maxChars = MAX_TEXT_CHARS) {
+  if (!text || text.length <= maxChars) return text || '';
+
+  const match = text.match(QA_PREFILTER_REGEX);
+  if (!match || match.index === undefined) {
+    return text.slice(0, maxChars);
+  }
+
+  const matchIdx = match.index;
+  const halfWindow = Math.floor(maxChars / 2);
+  let start = Math.max(0, matchIdx - halfWindow);
+  let end = start + maxChars;
+
+  if (end > text.length) {
+    end = text.length;
+    start = Math.max(0, end - maxChars);
+  }
+
+  let snippet = text.slice(start, end);
+  if (start > 0) snippet = '...' + snippet;
+  if (end < text.length) snippet = snippet + '...';
+  return snippet;
+}
 
 /**
  * Escapes a string for safe CSV output.
@@ -218,24 +247,23 @@ async function findCareersUrl(page, originUrl) {
 }
 
 /**
- * Calls Gemini 3.8 Flash to verify active QA job openings.
+ * Calls Groq API (llama-3.3-70b-versatile) to verify active QA job openings.
+ * Enforces rate limiting, text trimming (<= 2000 chars), and max 25 links.
  */
-async function verifyJobsWithGemini(companyName, careersUrl, text, links) {
-  const apiKey = process.env.GEMINI_API_KEY;
+async function verifyJobsWithGroq(companyName, careersUrl, text, links) {
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    console.log(`  [Gemini] ⚠️ GEMINI_API_KEY environment variable not set. Skipping AI verification for ${companyName}.`);
+    console.log(`  [Groq] ⚠️ GROQ_API_KEY environment variable not set. Skipping AI verification for ${companyName}.`);
     return [];
   }
 
-  const ai = new GoogleGenAI({ apiKey });
-
-  // Filter links for relevance to save tokens
+  // Filter links for relevance (max 25 links)
   const relevantLinks = links
     .filter(l => /job|career|opening|position|apply|detail|view|req|recruit|qa|test|engineer|sdet/i.test(l.text + ' ' + l.href) || l.href.includes(new URL(careersUrl).hostname))
-    .slice(0, 50);
+    .slice(0, MAX_LINKS_COUNT);
 
   const linksList = relevantLinks.map(l => `- [${l.text || 'Link'}](${l.href})`).join('\n');
-  const truncatedText = text.slice(0, 15000);
+  const focusedText = extractSnippetAroundQa(text, MAX_TEXT_CHARS);
 
   const prompt = `You are an expert technical recruiter analyzing a company's career page for QA / Test Engineering job vacancies.
 
@@ -252,28 +280,50 @@ Candidate Profile:
 Company: ${companyName}
 Career Page: ${careersUrl}
 
-Clickable Links on Career Page:
+Clickable Links on Career Page (Max 25):
 ${linksList || '(No separate job links detected)'}
 
-Career Page Text Content:
-${truncatedText}
+Career Page Text Excerpt (~2000 chars around QA keywords):
+${focusedText}
 
-Return a valid JSON object matching the requested schema. If no suitable active QA vacancies are found, return matchingJobs as an empty array [].`;
+Respond ONLY with a valid JSON object in this exact format:
+{
+  "matchingJobs": [
+    {
+      "jobTitle": "Exact Job Title",
+      "experienceRequired": "e.g. 3-5 years, 4+ years, or Not stated",
+      "directJobUrl": "Direct URL or career page URL"
+    }
+  ]
+}
+
+If no active mid/senior QA vacancies are found, return {"matchingJobs": []}.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: GEMINI_JOB_SCHEMA
-      }
-    });
+    return await callGroqWithRateLimit(async () => {
+      const groq = new Groq({ apiKey });
+      const completion = await groq.chat.completions.create({
+        model: GROQ_MODEL,
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a strict technical recruiting assistant. Respond only with valid JSON containing the matchingJobs array.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.1
+      });
 
-    const parsed = JSON.parse(response.text);
-    return parsed.matchingJobs || [];
+      const responseText = completion.choices[0]?.message?.content || '{}';
+      const parsed = JSON.parse(responseText);
+      return Array.isArray(parsed.matchingJobs) ? parsed.matchingJobs : [];
+    });
   } catch (err) {
-    console.error(`  [Gemini Error] ${companyName}:`, err.message.split('\n')[0]);
+    console.error(`  [Groq Error] ${companyName}:`, err.message.split('\n')[0]);
     return [];
   }
 }
@@ -282,8 +332,8 @@ Return a valid JSON object matching the requested schema. If no suitable active 
  * Scans a single company:
  * 1. Strict Career Page only: finds career page. If none, skips completely.
  * 2. Extracts text and links from career page and iframes.
- * 3. Pre-filters with regex: only calls Gemini if QA/testing keywords appear.
- * 4. Gemini verifies and extracts exact job vacancies, experience, and direct links.
+ * 3. Pre-filters with regex: only calls Groq if QA/testing keywords appear.
+ * 4. Groq verifies and extracts exact job vacancies, experience, and direct links.
  */
 async function scanSingleCompany(context, comp, itemNum, total, workerId) {
   if (!comp.url) {
@@ -338,18 +388,18 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId) {
     return [];
   }
 
-  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Gemini (${GEMINI_MODEL}): ${comp.name}`);
+  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Groq (${GROQ_MODEL}): ${comp.name}`);
 
-  // Step 5: Gemini Verification
-  const confirmedJobs = await verifyJobsWithGemini(comp.name, careersUrl, pageText, pageLinks);
+  // Step 5: Groq Verification
+  const confirmedJobs = await verifyJobsWithGroq(comp.name, careersUrl, pageText, pageLinks);
 
   if (confirmedJobs.length > 0) {
-    console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🎯 GEMINI CONFIRMED ${confirmedJobs.length} QA ROLE(S) for ${comp.name}:`);
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🎯 GROQ CONFIRMED ${confirmedJobs.length} QA ROLE(S) for ${comp.name}:`);
     for (const job of confirmedJobs) {
       console.log(`     - ${job.jobTitle} (${job.experienceRequired}) -> ${job.directJobUrl}`);
     }
   } else {
-    console.log(`[Worker ${workerId}] [${itemNum}/${total}] ❌ Gemini rejected: No active mid/senior QA vacancies for ${comp.name}`);
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] ❌ Groq rejected: No active mid/senior QA vacancies for ${comp.name}`);
   }
 
   // Format into final records
@@ -415,7 +465,7 @@ function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompani
   md += `> **Last Scan:** ${istDateString}  \n`;
   md += `> **Total Companies Checked:** ${totalCompaniesScanned}  \n`;
   md += `> **Confirmed Active QA Openings:** ${confirmedOpenings.length}  \n`;
-  md += `> **AI Verification:** Powered by Gemini 3.8 Flash (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `> **AI Verification:** Powered by Groq (${GROQ_MODEL}) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
 
@@ -487,10 +537,11 @@ async function runScanner(targetArg = null, customLimit = null) {
   const total = companies.length;
 
   console.log(`\n======================================================`);
-  console.log(`${targetConfig.title} QA Scanner - Gemini AI Verified (Concurrency: ${CONCURRENCY})`);
+  console.log(`${targetConfig.title} QA Scanner - Groq AI Verified (Concurrency: ${CONCURRENCY})`);
   console.log(`Source File: ${path.basename(companiesFile)}`);
   console.log(`Scanning: ${total} companies (${limit ? 'Test run limit: ' + limit : 'Full list of ' + allCompanies.length})`);
-  console.log(`AI Model: ${GEMINI_MODEL} | Filter: Mid-Senior QA (3–6 yrs)`);
+  console.log(`AI Model: ${GROQ_MODEL} (Groq) | Filter: Mid-Senior QA (3–6 yrs)`);
+  console.log(`Rate Limit: 3s delay between calls | Snippet: ~${MAX_TEXT_CHARS} chars`);
   console.log(`CSV Output: ${path.basename(resultsFile)}`);
   console.log(`Markdown Output: ${path.basename(reportFile)}`);
   console.log(`======================================================\n`);
@@ -564,4 +615,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runScanner, verifyJobsWithGemini, TARGET_CONFIGS, resolveTargetConfig };
+module.exports = { runScanner, verifyJobsWithGroq, TARGET_CONFIGS, resolveTargetConfig, extractSnippetAroundQa };

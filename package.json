@@ -13,7 +13,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@google/genai": "^3.6.1",
+    "groq-sdk": "^1.6.0",
     "playwright": "^1.65.1"
   }
 }
