@@ -1,16 +1,55 @@
 # Infopark QA Scanner - Open Roles Report
 
-> **Last Scan:** Monday, 23 November 2026 at 12:29:58 am IST  
-> **Total Companies Scanned:** 5  
-> **Active Mid/Senior QA Roles:** 1  
-> **Open Applications (HR Email Found):** 1  
-> **No Active Role:** 3 | **Inaccessible / Timed Out:** 0
+> **Last Scan:** Monday, 23 November 2026 at 12:59:26 am IST  
+> **Total Companies Scanned:** 409  
+> **Active Mid/Senior QA Roles:** 40  
+> **Open Applications (HR Email Found):** 75  
+> **No Active Role:** 262 | **Inaccessible / Timed Out:** 32
 
 ## 🎯 Active QA Roles (Mid / Senior Level: 3–6+ Years)
 
 | # | Company Name | QA Status / Experience | Matched Snippet | Apply Link / Email |
 |---|---|---|---|---|
 | 1 | [42Square Technologies](https://www.42square.ai) | **Active QA Role Found** | ...l teams including developers, QA, UI/UX, and DevOps, Track project progress, identify risks, and implement mitigation strategies, Coordinate with product owners to align development... | [`hr@42square.ai`](mailto:hr@42square.ai)<br>[Careers Link](https://www.42square.ai) |
+| 2 | [Accelray Technologies Pvt Ltd](https://www.accelray.com) | **Active QA Role Found** | ...clean architecture. ASSEEJA QA Specialist Dedicated to maintaining product excellence through thorough testing and quality control processes. Let’s work together Ready to transform your id... | [Careers Link](https://www.accelray.com) |
+| 3 | [Acube Innovations](https://acubeinnovations.com) | **Active QA Role (Suitable: Mid-Senior level)** | ...r Senior ERPNext Developer QA Software Tester — Intern About Acube Innovations ERPNext Implementation Contact us Talk to us, or get a quote in two minutes Ready to build a career that counts? Ge... | [Careers Link](https://acubeinnovations.com/careers/) |
+| 4 | [Amplitude Software Systems Pvt Ltd](https://www.jupiterbs.com) | **Active QA Role Found** | ...es) Technical skills (coding, QA, DevOps, etc.) Functional skills (delivery, customer success, sales enablement) Behavioural skills (communication, ownership, collaboration) 3. Trai... | [`hr@jupiterbs.com`](mailto:hr@jupiterbs.com)<br>[Careers Link](https://www.jupiterbs.com/Career) |
+| 5 | [Art Technology and Software.](https://www.artechsoft.com) | **Active QA Role Found** | ...nd, coordinating engineering, QA, and design toward measurable outcomes. Kochi / London Full-time Send your CV → Security Analyst (VAPT) SECURITY Run vulnerability assessments and pe... | [Careers Link](https://www.artechsoft.com/pages/careers.html) |
+| 6 | [BroadTech IT Solutions Pvt Ltd](https://www.broadtech-innovations.com) | **Active QA Role Found** | ...ct manager, business analyst, QA specialist, or support professional, you'll be part of a collaborative environment that encourages continuous learning, knowledge sharing, and professional grow... | [`jobs@broadtech-innovations.com`](mailto:jobs@broadtech-innovations.com)<br>[Careers Link](https://www.broadtech-innovations.com/careers) |
+| 7 | [CoolMinds Technologies Pvt Ltd.](https://www.coolmindsinc.com) | **Active QA Role Found** | ...ftware engineers, architects, QA and support teams aligned to your business needs. Scale your growth with full visibility, control and alignment to your goals. UNITED STATES CoolMin... | [Careers Link](https://www.coolmindsinc.com) |
+| 8 | [Edstem Technologies Pvt Ltd](https://www.edstem.com) | **Active QA Role Found** | ...ly with product, frontend and QA teams to design, build and run services in production. AI-assisted development with Claude is part of how we work every day, so you'll be expected to... | [`careers@edstem.com`](mailto:careers@edstem.com)<br>[Careers Link](https://www.edstem.com/careers) |
+| 9 | [EGC Global Services India Pvt Ltd](https://www.egcgs.theegc.com) | **Active QA Role (Suitable: Mid-Senior level)** | ...N OUR TEAM AS AN – Specialist QA View More >> Get in touch Address EGC Global Services India Pvt Ltd, 2nd Floor, THAPASYA, INFOPARK PHASE 1, KAKKANAD, KOCHI – 682042 Contact egc... | [Careers Link](https://egcgs.theegc.com/careers/) |
+| 10 | [Empay Software Solutions Private Limited](https://www.empaysoft.com) | **Active QA Role (Suitable: 5-8 yrs)** | ...with us at hr@empaysoft.com QA Lead (5–8 Years, including at least 2+ years in a QA Lead / Leadership role ) We are looking for an experienced QA Lead with 5–8 years of experience in s... | [`hr@empaysoft.com`](mailto:hr@empaysoft.com)<br>[Careers Link](https://www.empaysoft.com/#career) |
+| 11 | [Gapblue Software Labs Pvt Ltd](https://www.gapblue.com/about) | **Active QA Role Found** | ...tion ICE Bespoke Applications QA & RPA GnieStudio Products Case Studies Careers Events Careers A World of Opportunity Awaits You at Gapblue STEP INTO AN ERA OF GROWTH Scale new heigh... | [Careers Link](https://www.gapblue.com/careers) |
+| 12 | [Grapelime Innovations Private Limited.](https://www.grapelime.in) | **Active QA Role Found** | ...bile Development UI/UX Design QA & Testing Cloud Consulting Data & AI DevOps Consulting Startup Consulting | [Careers Link](https://www.grapelime.in) |
+| 13 | [HashRoot Technologies Pvt Ltd](https://www.hashroot.com) | **Active QA Role Found** | ...s Talent Cybersecurity Talent QA & Testing Talent Enterprise Technology Talent Leadership & Specialist Talent RapidBrains RapidBrains Overview Hire Developers Contract Developers Pre... | [Careers Link](https://www.hashroot.com/careers) |
+| 14 | [LucidPlus Infotech Pvt Ltd](https://www.lucidplus.com) | **Active QA Role Found** | ...ted operations. Our Al-driven QA and testing ensure faster releases with improved reliability and performance. Manpower as a Service Access skilled, on-demand talent to accelerate yo... | [Careers Link](https://www.lucidplus.com) |
+| 15 | [Mantra IT Solutions](https://mantraitsolutions.in/) | **Active QA Role Found** | ...nZ+6q4pgqJU6KULRNMghcicWYcJKx3QA5j+Frv4P/qajTkEVHUExyEQbIJPkQZPsoMssKhixF5jgRJXQjvtCFnck1+7JcP53n3bYtr1I14lvu9QvJbDoP0mbCbGvOKrdpRPerRn+K7IwaZSNJi1SUNobkq2CAaPXFgrnPG9bygJxNCVRjhYmGl... | [Careers Link](https://mantraitsolutions.in/#) |
+| 16 | [Maxxion Systems Private Limited](https://www.maxxion.com) | **Active QA Role Found** | ...s analysts, project managers, QA experts and software engineers trained to build software on-budget and on-time. You’ll have the power to build a software solution tailored to your u... | [Careers Link](https://www.maxxion.com) |
+| 17 | [MERP Systems Private Limited](https://www.merpsystems.com) | **Active QA Role (Lead (8+ yrs))** | ...n, backlog grooming, internal QA, UAT delivery and signoff thereafter. Skills/Experience Required: • 8+ years of Business Analysis experience • At least 2 new system implementation... | [Careers Link](https://www.merpsystems.com/careers) |
+| 18 | [Next Apps](https://www.nextapps.in) | **Active QA Role Found** | ...site. Review and Launch Run QA, SEO basics, analytics setup, and launch with confidence. Optimize and Scale Track behavior and improve conversion points for ongoing growth. Clie... | [Careers Link](https://www.nextapps.in) |
+| 19 | [Niche Techies](https://www.nichetechies.com) | **Active QA Role Found** | ...duct Development for Startups QA & Software Testing DevOps & Cloud Engineering Dedicated Engineering Teams Technology Consulting Industry Solutions Staff Augmentation Hire a Develope... | [Careers Link](https://www.nichetechies.com/careers) |
+| 20 | [Nuvento Systems Private Limited](https://www.nuvento.com) | **Active QA Role Found** | ...olutions Agentic AI AI Driven QA Data Engineering Robotic Process Automation Business Apps Cloud Solutions Low Code Platforms Plydish Insights Blogs Case Study Tech Partnerships Micr... | [Careers Link](https://nuvento.com/careers/) |
+| 21 | [Orestes Technologies Pvt Ltd](https://www.orestestech.com) | **Active QA Role Found** | ...ntegration Web E-Commerce POS QA Search View All WHAT OUR CLIENTS ARE SAYING Authentic Feedback, Real Success Discover how our solutions have empowered businesses—straight from our... | [Careers Link](https://www.orestestech.com) |
+| 22 | [Origent Technologies](https://www.origent.in) | **Active QA Role (Suitable: 3-7 yrs)** | ...R QA Automation & Performance Test Engineer Key skills :Automation Testing, Selenium,Manual Testing, Performance Testing, Load Testing, Java, Playwright Automation Full Time 3 to 7 years View... | [Careers Link](https://www.origent.in/career.html) |
+| 23 | [Pearlsoft Technologies LLP](https://pearlsofttechnologies.com) | **Active QA Role Found** | ...Insights Enterprise Solutions QA & Software testing LOCATIONS Texas Kochi ADDRESS 2nd Floor, 2A-3 A Wing, Athulya IT Building, Infopark Phase 1, Infopark, Kakkanad, Kochi – 682042 ©... | [Careers Link](https://pearlsofttechnologies.com/openings/) |
+| 24 | [Pumex InfoTech Pvt Ltd](https://www.pumexinfotech.com) | **Active QA Role (Suitable: Mid-Senior level)** | ...t Job Openings QA 10 Jun 2025 Quality Analyst - Consultant Infopark, Kochi Full Time Mid Level OnSite View Role Join Our Team Start your tech journey with Pumex Infotech. J o i n C a r e e r s... | [Careers Link](https://www.pumexinfotech.com/careers) |
+| 25 | [Raintech Software Ltd](https://raintechsoftware.com) | **Active QA Role (Suitable: 3+ yrs)** | ...processes. Manual Automation Selenium View Details Apply Now Cloud & DevOps Engineer 1 OPENINGS Full-time 3+ Years location_on Infopark, Kochi Manage our cloud infrastructure and deploym... | [Careers Link](https://raintechsoftware.com/careers) |
+| 26 | [Redux (Network Redux)](https://www.redux.co) | **Active QA Role Found** | ...al teams Software engineers, QA, data, and more. Nearshore professionals who integrate with your organization from day one. Visit redux.co/teams → Portland, Oregon. Operations in... | [Careers Link](https://www.redux.co) |
+| 27 | [Regent Global Services (India) Pvt.Ltd.](https://www.rgsin.com) | **Active QA Role (Suitable: Mid-Senior level)** | ...PERIENCE: 1-2 years APPLY NOW TEST ENGINEER/SENIOR TEST ENGINEER/TEST ANALYST INTERVIEW OFFICER/ADMISSIONS OFFICER DIGITAL SWITCHBOARD OPERATOR Newsletter Keep up on our always evolving produc... | [Careers Link](https://www.rgsin.com/careers/jobs) |
+| 28 | [Rextech Studios](https://www.rextechstudios.com) | **Active QA Role Found** | ...ws. Step 5 Testing Rigorous QA across devices and platforms — ensuring flawless performance before launch. Step 6 Launch & Support Smooth deployment with ongoing maintenance, upd... | [Careers Link](https://www.rextechstudios.com) |
+| 29 | [Roberts Design Services](https://www.rdsind.co) | **Active QA Role Found** | ...sKdwqNQw755ZsKKH8KhwrnCg2EPWx9Qa0zDkXDCnFbCrsKew5nCh8KzRsKBAVMXwqXDngNwAMKKw6jCj0oTKl/CmytzwqBAE8K1HhLDp8OdJcKEQxhRbgsaHMOqLCPCi8OVw6IuDnIaw4fCpgpuwrzDpMKTYDUTPkNVwpB0wqTCusKewpXCpDr... | [`hr@rdsind.co`](mailto:hr@rdsind.co)<br>[Careers Link](https://rdsind.co/careers/) |
+| 30 | [SE-Mentor Solutions](https://www.sementor.com) | **Active QA Role Found** | ...raft. Whether solving complex QA challenges, improving platform performance, or helping clients scale their systems, our teams approach every engagement with energy, creativity, and... | [Careers Link](https://sementor.com/careers/) |
+| 31 | [Seeroo IT Solutions](https://www.seeroo.com) | **Active QA Role Found** | ...g Agency Software Testing And QA SOCIAL MEDIA WE ARE IN © 2026 Seeroo IT Solutions Pvt. Ltd. How can we help you? [Iframe: https://www.google.com/recaptcha/api2/anchor?ar=1&k=6... | [Careers Link](https://www.seeroo.com/careers/) |
+| 32 | [Speridian Technologies Pvt Ltd](https://www.speridian.com) | **Active QA Role Found** | ...Knw67DmybCtTHDisO4Ty4ZwpXDtsO+QA0Pw4Z3woE/DMOiwoplMsOLwr/DozDCiywYGcKiw4fCiiMZwrrChQldw6Fzw5cjw64jCFzDvBvCn0/ChcOIZMOuNMK8w5zCt8K0wr8wwqzDsMKaE8KHw4ZTwoRUUwxIEjQdwo7CmMOcAh3CocKdbMKt... | [Careers Link](https://www.speridian.com/careers/) |
+| 33 | [Stream Perfect Global Services (SPGS)](https://www.stream-perfect.com) | **Active QA Role Found** | ...EDRAFTING During indexing and QA assurance Procedure, SPGS engineers open each drawing or document files and capture / validate manually that all project specific data.. Read More AI... | [Careers Link](https://www.stream-perfect.com) |
+| 34 | [Tamcherry Technologies Private Limited](https://www.tamcherry.com) | **Active QA Role Found** | ...que & iteration Dev handoff & QA support Performance & accessibility QA DELIVERABLES Usability test report Iteration log Dev handoff file Asset library Design documentation 06 / 06 S... | [Careers Link](https://www.tamcherry.com/#contact) |
+| 35 | [Testing Mavens Software Pvt Ltd](https://www.testingmavens.com) | **Active QA Role (Suitable: Mid-Senior level)** | ...how businesses actually run. Senior Quality Analyst Working closely with clients across the US has shaped how I think and communicate. Testing Mavens trusts its teams with client relationships, not ta... | [Careers Link](https://www.testingmavens.com/careers) |
+| 36 | [ThoughtMinds System Pvt Ltd](https://thoughtminds.ai/) | **Active QA Role (Lead / Principal)** | ...g and rewarding." Bareeramol QA Lead "At ThoughtMinds, I get to design AI solutions that truly impact businesses. The freedom to experiment, learn, and collaborate with brilliant minds... | [Careers Link](https://thoughtminds.ai/careers) |
+| 37 | [Voyon Technology Pvt Ltd](https://www.voyonfolks.com) | **Active QA Role Found** | ...untries = ['AE', 'SA', 'OM', 'QA', 'KW', 'BH', 'LB', 'JO', 'IQ', 'EG', 'YE', 'SY']; // Immediately hide the entire page content (including preloader) to prevent flickering docu... | [Careers Link](https://www.voyonfolks.com) |
+| 38 | [VVDN Technologies Pvt Ltd](https://www.vvdntech.com) | **Active QA Role Found** | ...hanical Engineering Testing & QA News VVDN Expands Manufacturing Footprint into the UAE to Meet Global Demand News Ericsson ties up with India's VVDN Technologies to localise pas... | [Careers Link](https://www.vvdntech.com/careers) |
+| 39 | [Zealogics IT Solutions Pvt Ltd](https://www.zealogics.com) | **Active QA Role (Suitable: Mid-Senior level)** | ...E Take AI Interview (Sr.) SQA Automation Engineer (Python)- Hsinchu Hsinchu City, Taiwan · Full Time VIEW ROLE Take AI Interview AI Fullstack Architect Remote · Full Time · Remote VIEW ROLE Take... | [Careers Link](https://www.zealogics.com/careers) |
+| 40 | [Zellis HR India Pvt.Ltd.](https://www.zellis.com) | **Active QA Role Found** | ...r.org/track/cei?advertiser_id=qa4v6uf&cookie_sync=1&upv=3.0.0&upid=iyi0n6t&ref=https%3a%2f%2fwww.zellis.com&redirect=1] (function(global) { var ttdcm = new TTDCM();... | [Careers Link](https://www.zellis.com/about-us/careers/) |
 
 ## 📬 No Active QA Role (Open Application Available)
 
@@ -19,6 +58,80 @@ These companies do not currently list an active mid/senior QA opening, but direc
 | # | Company Name | HR / Careers Email | Careers / Official Website |
 |---|---|---|---|
 | 1 | [2Hats Logic Solutions Pvt. Ltd.](https://www.2hatslogic.com) | [`hr@2hatslogic.com`](mailto:hr@2hatslogic.com) | [Link](https://www.2hatslogic.com/careers/) |
+| 2 | [9Commerce Technologies](https://www.commerce9.io) | [`hr@commerce9.io`](mailto:hr@commerce9.io) | [Link](https://commerce9.io/careers/) |
+| 3 | [Aarbee Structures Pvt.Ltd](https://www.aarbeestructures.com) | [`careers@aarbeestructures.com`](mailto:careers@aarbeestructures.com) | [Link](https://aarbeestructures.com/careers/) |
+| 4 | [Acabes International Pvt. Ltd.](https://www.acabesinternational.com) | [`careers-jo@acabes.com`](mailto:careers-jo@acabes.com) | [Link](https://acabesinternational.com/pages/careers/) |
+| 5 | [Aceware Fintech Services Pvt Ltd (Radiant Acemoney)](https://www.acemoney.in) | [`careers@radiantacemoney.com`](mailto:careers@radiantacemoney.com) | [Link](https://www.acemoney.in/company/careers) |
+| 6 | [Airo Global Software Pvt Ltd](https://www.airoglobal.com) | [`hiring@airoglobalsoftware.com`](mailto:hiring@airoglobalsoftware.com) | [Link](https://airoglobal.com/join-with-us/) |
+| 7 | [ALB Technologies Pvt Ltd](https://www.accuratelegalbilling.com) | [`hr@accuratelegalbilling.com`](mailto:hr@accuratelegalbilling.com) | [Link](https://www.accuratelegalbilling.com/careers) |
+| 8 | [AMIYON SOLUTIONS PVT LTD.](https://www.amiyon.com) | [`hr@amiyon.com`](mailto:hr@amiyon.com) | [Link](https://amiyon.com/career/) |
+| 9 | [Apro IT Solutions Pvt Ltd](https://www.aproitsolutions.com) | [`hr@aproitsolutions.in`](mailto:hr@aproitsolutions.in) | [Link](https://www.aproitsolutions.com/careers) |
+| 10 | [Armia Systems Pvt. Ltd](https://www.armia.com) | [`jobs@armia.com`](mailto:jobs@armia.com) | [Link](https://www.armia.com/careers.php) |
+| 11 | [Beinex Consulting Pvt Ltd](https://www.beinex.com) | [`careers@beinex.com`](mailto:careers@beinex.com) | [Link](https://www.beinex.ai/careers) |
+| 12 | [Braddock Infotech Pvt. Ltd.](https://www.braddockinfotech.com) | [`careers@braddockinfotech.com`](mailto:careers@braddockinfotech.com) | [Link](mailto:careers@braddockinfotech.com) |
+| 13 | [Calpine Group](https://www.calpinetech.com) | [`hr@calpinetech.com`](mailto:hr@calpinetech.com) | [Link](https://www.calpinetech.com/career) |
+| 14 | [Cavli Wireless](https://www.cavliwireless.com) | [`careers@cavliwireless.com`](mailto:careers@cavliwireless.com) | [Link](https://www.cavliwireless.com/careers) |
+| 15 | [CHISQUARE LABS](https://chisquarelabs.com) | [`careers@chisquarelabs.com`](mailto:careers@chisquarelabs.com) | [Link](https://chisquarelabs.com/careers/) |
+| 16 | [CloudHouse Technologies Pvt.Ltd](https://cloudhousetechnologies.com) | [`jobs@cloudhousetechnologies.com`](mailto:jobs@cloudhousetechnologies.com) | [Link](https://cloudhousetechnologies.com/careers) |
+| 17 | [CSEIDC TECHNOLOGIES PVT LTD](https://www.cse.com.sa) | [`jobs@cse.com`](mailto:jobs@cse.com) | [Link](https://cse.com.sa/careers/) |
+| 18 | [CVS Info Solutions Private Limited](https://www.cvsinfosolutions.com) | [`hr@cvsinfosolutions.com`](mailto:hr@cvsinfosolutions.com) | [Link](https://www.cvsinfosolutions.com) |
+| 19 | [Cybrosys Technologies Pvt. Ltd.](https://www.cybrosys.com) | [`hr@cybrosys.com`](mailto:hr@cybrosys.com) | [Link](https://www.cybrosys.com/career/) |
+| 20 | [Dee and Lee Services](https://www.deeandlee.com) | [`hr_talent@deeandlee.com`](mailto:hr_talent@deeandlee.com) | [Link](https://deeandlee.com/carrers/) |
+| 21 | [Difinity Digital](https://difinitydigital.com) | [`careers@difinitydigital.com`](mailto:careers@difinitydigital.com) | [Link](https://difinitydigital.com/careers/) |
+| 22 | [Electrifex Technologies Pvt. Ltd](https://www.electrifex.com) | [`career@electrifex.com`](mailto:career@electrifex.com) | [Link](https://talents.electrifex.com/) |
+| 23 | [Emsyne Technologies Private Limited](https://www.emsyne.com) | [`jobs@emsyne.com`](mailto:jobs@emsyne.com) | [Link](https://www.emsyne.com/careers.html) |
+| 24 | [Enveetech BIM Solutions Pvt. Ltd.](https://www.enveetech.com) | [`jobs@enveetech.com`](mailto:jobs@enveetech.com) | [Link](https://www.enveetech.com/careers/) |
+| 25 | [EXACORE IT SOLUTIONS PRIVATE LIMITED](https://www.exacoreitsolutions.com) | [`careers@exacoreitsolutions.com`](mailto:careers@exacoreitsolutions.com) | [Link](https://exacoreitsolutions.com/careers.html) |
+| 26 | [FDC Web Technologies Pvt Ltd](https://financialcom.jobs.personio.de/) | [`jobs@financial.com`](mailto:jobs@financial.com) | [Link](https://financialcom.jobs.personio.de/job/125198) |
+| 27 | [Focal ME Design Solutions Pvt Ltd](https://www.focalpm.com) | [`hr@focalpm.com`](mailto:hr@focalpm.com) | [Link](https://www.focalpm.com/careers) |
+| 28 | [Focaloid Technologies Private Limited](https://www.focaloid.com) | [`careers@focaloid.com`](mailto:careers@focaloid.com) | [Link](https://www.focaloid.com/career) |
+| 29 | [GEOJIT TECHNOLOGIES PVT LTD](https://geojit.tech) | [`hr@geojittechnologies.com`](mailto:hr@geojittechnologies.com) | [Link](https://geojit.tech/careers) |
+| 30 | [Global Surf IT Pvt Ltd](https://www.globalsurf.ae/) | [`talent@globalsurf.ae`](mailto:talent@globalsurf.ae) | [Link](https://www.globalsurf.ae/careers) |
+| 31 | [Gravity Business Process Private Limited](https://gravity-bp.com) | [`careers@gravity-bp.com`](mailto:careers@gravity-bp.com) | [Link](https://gravity-bp.com) |
+| 32 | [Hatio Innovations Private Limited](https://hatio.in) | [`careers@hatio.in`](mailto:careers@hatio.in) | [Link](https://hatio.in/careers) |
+| 33 | [Heidelsoft Technologies Private Limited](https://www.heidelsoft.com) | [`careers@heidelsoft.de`](mailto:careers@heidelsoft.de) | [Link](mailto:careers@heidelsoft.de) |
+| 34 | [iDatalytics Pvt. Ltd.](https://www.idatalytics.com) | [`careers@idatalytics.com`](mailto:careers@idatalytics.com) | [Link](https://www.idatalytics.com/career/) |
+| 35 | [iLeaf Solutions Pvt Ltd.](https://www.ileafsolutions.com) | [`careers@ileafsolutions.com`](mailto:careers@ileafsolutions.com) | [Link](https://www.ileafsolutions.com/careers) |
+| 36 | [InerG Software Innovations Pvt.Ltd.](https://www.inerg.com) | [`hr@inerg.com`](mailto:hr@inerg.com) | [Link](https://inerg.com/careers/) |
+| 37 | [Inspite Technologies Pvt.Ltd](https://www.inspitetech.com) | [`hr@inspitetech.com`](mailto:hr@inspitetech.com) | [Link](https://inspitetech.com/career/) |
+| 38 | [Jachoos Technologies Private Limited](https://www.jachoos.com) | [`career@jachoos.com`](mailto:career@jachoos.com) | [Link](https://www.jachoos.com/careers) |
+| 39 | [Jobin & Jismi Pvt. Ltd.](https://www.jobinandjismi.com) | [`hr@jobinandjismi.com`](mailto:hr@jobinandjismi.com) | [Link](https://www.jobinandjismi.com/careers) |
+| 40 | [JTSi Technologies India Private Limited](https://www.jtsiindia.com) | [`careers@jtsiindia.com`](mailto:careers@jtsiindia.com) | [Link](https://jtsiindia.com/careers/) |
+| 41 | [JXB Software India Private Limited](https://www.datafusing.com) | [`careers@datafusing.com`](mailto:careers@datafusing.com) | [Link](https://www.datafusing.com/careers/) |
+| 42 | [Merabt Technologies Private Limited](https://www.merabt.com) | [`hr@merabt.com`](mailto:hr@merabt.com) | [Link](https://merabt.com/careers) |
+| 43 | [MindLabs Consultancy Services LLP](https://www.mindlabssolutions.com) | [`careers@mindlabssolutions.com`](mailto:careers@mindlabssolutions.com) | [Link](https://www.mindlabssolutions.com/careers.html) |
+| 44 | [MindLabs Systems Pvt Ltd](https://mindlabssys.com) | [`hrteam@mindlabssys.com`](mailto:hrteam@mindlabssys.com) | [Link](https://mindlabssys.com/career/) |
+| 45 | [Mitsogo](https://www.mitsogo.com) | [`careers@mitsogo.com`](mailto:careers@mitsogo.com) | [Link](https://www.mitsogo.com/careers/) |
+| 46 | [Mozilor Technologies Pvt. Ltd.](https://www.mozilor.com) | [`careers@mozilor.com`](mailto:careers@mozilor.com) | [Link](https://www.mozilor.com/careers/) |
+| 47 | [Navicater Solutions India Pvt Ltd](https://www.navicater.com) | [`careers@navicater.com`](mailto:careers@navicater.com) | [Link](https://navicater.com/join-us) |
+| 48 | [NewAgeSys Solutions (P) Ltd.](https://www.newagesysindia.com) | [`hr@newagesysindia.com`](mailto:hr@newagesysindia.com) | [Link](https://newagesyssolutions.com/careers-newagesys/) |
+| 49 | [Paoyaila Animation Studios LLP](https://www.paoyaila.com) | [`hrpaoyaila@gmail.com`](mailto:hrpaoyaila@gmail.com) | [Link](https://www.paoyaila.com/careers) |
+| 50 | [Paradigm IT Private Limited](https://paradigm-structural.com) | [`jobs@paradigm.in`](mailto:jobs@paradigm.in) | [Link](https://paradigm-structural.com/careers/) |
+| 51 | [Pinetech IT Solutions P Ltd](https://www.pinetech.in) | [`hr@pinetech.in`](mailto:hr@pinetech.in) | [Link](https://www.pinetech.in/career) |
+| 52 | [Quantum Acumen (QuAnHack Solutions)](https://www.quanhack.com) | [`careers@quanhack.com`](mailto:careers@quanhack.com) | [Link](mailto:careers@quanhack.com) |
+| 53 | [Quest Global Engineering Services Pvt Ltd](https://www.quest-global.com) | [`careers@quest-global.com`](mailto:careers@quest-global.com) | [Link](https://careers.quest-global.com/global/en) |
+| 54 | [SayOne Technologies Pvt.Ltd.](https://www.sayonetech.com) | [`careers@sayonetech.com`](mailto:careers@sayonetech.com) | [Link](https://www.sayonetech.com/career/) |
+| 55 | [Scasys Software Solutions Private Limited](https://www.scasystech.com) | [`jobs@scasystech.com`](mailto:jobs@scasystech.com) | [Link](https://www.scasystech.com/careers) |
+| 56 | [Softop Solutions Pvt Ltd](https://www.softopsolutions.com) | [`careers@softopsolutions.com`](mailto:careers@softopsolutions.com) | [Link](https://www.softopsolutions.com/careers) |
+| 57 | [SparkSupport Infotech Pvt Ltd](https://www.sparksupport.com) | [`careers@sparksupport.com`](mailto:careers@sparksupport.com) | [Link](https://sparksupport.com/careers) |
+| 58 | [Stepping Stone Consultancy Services](https://www.steppingstoneconsultancy.com) | [`jobs@steppingstoneconsultancy.com`](mailto:jobs@steppingstoneconsultancy.com) | [Link](mailto:jobs@steppingstoneconsultancy.com) |
+| 59 | [Strands Energy Pvt. Ltd](https://www.strandsenergy.com) | [`jobs@strandsenergy.com`](mailto:jobs@strandsenergy.com) | [Link](mailto:jobs@strandsenergy.com) |
+| 60 | [Telious Technologies Pvt Ltd](https://www.telious.com) | [`jobs@telious.com`](mailto:jobs@telious.com) | [Link](https://www.telious.com/careers.html) |
+| 61 | [Terrific Minds Private Limited](https://www.terrificminds.com) | [`careers@terrificminds.com`](mailto:careers@terrificminds.com) | [Link](mailto:careers@terrificminds.com) |
+| 62 | [Thomsun Infocare LLP](https://www.thomsuninfocare.com) | [`careers@thomsuninfocare.com`](mailto:careers@thomsuninfocare.com) | [Link](https://www.thomsuninfocare.com/careers/) |
+| 63 | [TouchWorld Technology](https://www.touchworldtech.com) | [`hrteam@touchworldtechnology.com`](mailto:hrteam@touchworldtechnology.com) | [Link](https://www.touchworldtech.com/careers.php) |
+| 64 | [Unilaw Global Private Limited](https://www.unilawtech.com) | [`hr@unilawtech.com`](mailto:hr@unilawtech.com) | [Link](https://www.unilawtech.com/career) |
+| 65 | [UROLIME](https://www.urolime.com) | [`careers@urolime.com`](mailto:careers@urolime.com) | [Link](https://www.urolime.com/careers.html) |
+| 66 | [Vaisesika Consulting Private Limited](https://vaisesikaconsulting.com) | [`talentacquisition@vaisesika.in`](mailto:talentacquisition@vaisesika.in) | [Link](https://vaisesikaconsulting.com/careers/) |
+| 67 | [Vistas Global Intellect Private Limited](https://vistasglobal.com) | [`careers@vistasglobal.com`](mailto:careers@vistasglobal.com) | [Link](https://careers.vistasglobal.com/) |
+| 68 | [Voyager IT Solutions Pvt Ltd](https://www.itvoyager.com) | [`hr@itvoyager.com`](mailto:hr@itvoyager.com) | [Link](https://www.itvoyager.com/careers.html) |
+| 69 | [Vtrio Solutions Private Limited](https://www.vtrio.com) | [`hr@vtrio.com`](mailto:hr@vtrio.com) | [Link](https://www.vtrio.com/career) |
+| 70 | [Webdura Technologies](https://www.webduratech.com) | [`careers@webduratech.com`](mailto:careers@webduratech.com) | [Link](https://www.webdura.in/webdura-careers/) |
+| 71 | [White Rabbit Group](https://whiterabbit.group/) | [`careers@whiterabbit.group`](mailto:careers@whiterabbit.group) | [Link](https://whiterabbit.group/careers) |
+| 72 | [Windfall Productions Pvt.Ltd.](https://www.windfallproductions.org) | [`hr@windfallproductions.org`](mailto:hr@windfallproductions.org) | [Link](https://www.windfallproductions.org/career) |
+| 73 | [WOC Branding Systems Pvt Ltd](https://www.wocbranding.com) | [`hr@wocbranding.com`](mailto:hr@wocbranding.com) | [Link](https://wocbranding.com/careers) |
+| 74 | [WORKSENT TECHNOLOGIES PVT LTD](https://www.worksent.com) | [`careers@worksent.com`](mailto:careers@worksent.com) | [Link](https://worksent.com/careers/) |
+| 75 | [Ynot Infosolutions](https://www.ynotinfo.com) | [`hr@ynotinfo.com`](mailto:hr@ynotinfo.com) | [Link](https://ynotinfo.com/career.html) |
 
 ---
 *Report generated automatically by [infopark-qa-scanner](file:///d:/Project/infopark-qa-scanner).*
