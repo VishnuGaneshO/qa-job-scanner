@@ -1,0 +1,45 @@
+name: Daily QA Scanner
+
+on:
+  schedule:
+    - cron: '30 1 * * *' # 7:00 AM IST daily (1:30 AM UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium with system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run QA Scanner
+        run: node scanner.js
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add results.csv OPEN_ROLES.md
+          if git diff --staged --quiet; then
+            echo "No changes in scan results."
+          else
+            git commit -m "chore: automated QA scan results update [skip ci]"
+            git push origin main
+          fi
