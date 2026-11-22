@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const { GoogleGenAI, Type } = require('@google/genai');
 const fs = require('fs');
 const path = require('path');
 
@@ -10,20 +11,41 @@ const CONCURRENCY = 5;
 const TIMEOUT_MS = 15000;
 const COMPANY_HARD_TIMEOUT_MS = 30000;
 
-// Targeted QA and testing role patterns as requested by user
-const QA_ROLE_PATTERNS = [
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+|Staff\s+|Principal\s+)?Quality\s+Analyst\b/i, name: 'Quality Analyst' },
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+|Staff\s+|Principal\s+)?QA\s+Engineer\b/i, name: 'QA Engineer' },
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+|Staff\s+|Principal\s+)?Software\s+Tester\b/i, name: 'Software Tester' },
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+|Staff\s+|Principal\s+)?(?:Software\s+)?Test\s+Engineer\b/i, name: 'Test Engineer' },
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+|Staff\s+|Principal\s+)?(?:QA\s+)?Automation\s+Engineer\b/i, name: 'Automation Engineer' },
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+)?SDET\b/i, name: 'SDET' },
-  { regex: /\bSelenium\b/i, name: 'Selenium' },
-  { regex: /\bPlaywright\b/i, name: 'Playwright' },
-  { regex: /\bQuality\s+Assurance\s+(?:Engineer|Analyst|Specialist|Tester|Lead|Architect)\b/i, name: 'Quality Assurance Engineer' },
-  { regex: /\b(?:Senior\s+|Sr\.?\s+|Lead\s+|Manual\s+|Automation\s+)?QA\s+(?:Specialist|Lead|Tester|Analyst|Architect)\b/i, name: 'QA Specialist' },
-  { regex: /(?<![A-Za-z&/])QA(?![A-Za-z&/])/i, name: 'QA' }
-];
+// Known ATS and job board platforms
+const ATS_REGEX = /zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|personio/i;
+
+// Pre-filter regex: Only call Gemini if the career page text mentions QA/testing
+const QA_PREFILTER_REGEX = /\b(QA|Quality\s+Analyst|Quality\s+Assurance|Software\s+Tester|Test\s+Engineer|Tester|Testing|SDET|Automation\s+Engineer|Selenium|Playwright|Cypress|Test\s+Automation)\b/i;
+
+// Strict JSON schema for Gemini response
+const GEMINI_JOB_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    matchingJobs: {
+      type: Type.ARRAY,
+      description: "List of currently open, active QA/testing job vacancies suitable for 3-6 years of experience.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          jobTitle: {
+            type: Type.STRING,
+            description: "The exact title of the open QA role."
+          },
+          experienceRequired: {
+            type: Type.STRING,
+            description: "Experience required as stated (e.g. '3-5 years', '4+ years', 'Not stated')."
+          },
+          directJobUrl: {
+            type: Type.STRING,
+            description: "The direct clickable URL for this job vacancy from the extracted links list, or the career page URL if inline."
+          }
+        },
+        required: ["jobTitle", "experienceRequired", "directJobUrl"]
+      }
+    }
+  },
+  required: ["matchingJobs"]
+};
 
 /**
  * Escapes a string for safe CSV output.
@@ -49,214 +71,83 @@ function escapeMd(str) {
 }
 
 /**
- * Extracts visible text from main frame and any embedded iframes (e.g. Zoho, Keka, Darwinbox).
+ * Extracts visible text and all clickable links from the page and any iframes.
  */
-async function extractAllFramesText(page) {
-  const textChunks = [];
+async function extractPageTextAndLinks(page) {
+  let combinedText = '';
+  const allLinks = [];
 
+  // 1. Main frame
   try {
-    const mainText = await page.evaluate(() => (document.body ? document.body.innerText : ''));
-    if (mainText && mainText.trim()) {
-      textChunks.push(mainText.trim());
-    }
+    const mainData = await page.evaluate(() => {
+      const text = document.body ? document.body.innerText : '';
+      const links = Array.from(document.querySelectorAll('a'))
+        .map(a => ({
+          text: (a.innerText || '').trim().replace(/\s+/g, ' '),
+          href: a.href || ''
+        }))
+        .filter(l => l.href && !l.href.startsWith('javascript:') && !l.href.startsWith('#'));
+      return { text, links };
+    });
+
+    if (mainData.text) combinedText += mainData.text;
+    allLinks.push(...mainData.links);
   } catch (err) {}
 
+  // 2. Embedded iframes (e.g. Zoho Recruit, Keka, Darwinbox)
   try {
     for (const frame of page.frames()) {
       if (frame === page.mainFrame()) continue;
       try {
-        const frameText = await frame.evaluate(() => (document.body ? document.body.innerText : ''));
-        if (frameText && frameText.trim().length > 10) {
-          textChunks.push(`[Iframe: ${frame.url()}]\n` + frameText.trim());
+        const frameData = await frame.evaluate(() => {
+          const text = document.body ? document.body.innerText : '';
+          const links = Array.from(document.querySelectorAll('a'))
+            .map(a => ({
+              text: (a.innerText || '').trim().replace(/\s+/g, ' '),
+              href: a.href || ''
+            }))
+            .filter(l => l.href && !l.href.startsWith('javascript:') && !l.href.startsWith('#'));
+          return { text, links };
+        });
+
+        if (frameData.text && frameData.text.trim().length > 10) {
+          combinedText += `\n\n[Iframe: ${frame.url()}]\n` + frameData.text.trim();
         }
-      } catch (err) {}
+        allLinks.push(...frameData.links);
+      } catch (fErr) {}
     }
   } catch (err) {}
 
-  return textChunks.join('\n\n');
-}
-
-/**
- * Extracts email addresses from text and HTML.
- */
-function extractEmails(text, html = '') {
-  const combined = (text || '') + ' ' + (html || '');
-  const emailRegex = /\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/gi;
-  const matches = combined.match(emailRegex) || [];
-
-  const cleanEmails = new Set();
-  for (let email of matches) {
-    email = email.replace(/[.,;:)]+$/, '').toLowerCase();
-    // Fix sentence words accidentally attached to TLD (e.g. hr@company.com.We -> hr@company.com)
-    email = email.replace(/\.(com|org|net|in|io|ai|co|ae|tech|agency|info|biz)\.[a-z]+$/i, '.$1');
-    // Discard static media files matching regex
-    if (/\.(png|jpg|jpeg|gif|webp|svg|css|js|woff|woff2)$/i.test(email)) continue;
-    cleanEmails.add(email);
-  }
-
-  const allEmails = Array.from(cleanEmails);
-  const hrEmails = allEmails.filter(e =>
-    /^(?:hr|careers?|jobs?|talent|recruitment|people|hiring)/i.test(e)
-  );
-
-  return {
-    allEmails,
-    hrEmails,
-    primaryHrEmail: hrEmails[0] || null
-  };
-}
-
-/**
- * Determines whether a snippet clearly indicates a junior/fresher role (under 3 years).
- * Skips roles such as fresher, intern, trainee, junior, 0-1, 0-2, 1-2, 1-3, 2 years,
- * unless it also mentions 3+, 4+, 5+, or senior.
- */
-function isJuniorRole(snippet) {
-  const text = snippet.toLowerCase();
-
-  // Override: unless it also mentions 3+, 4+, 5+, or senior
-  const hasSeniorOrMid = /\b(?:senior|sr\.?|lead|principal|3\+|4\+|5\+|6\+|[3-6]\s*(?:-|–|to)\s*[4-9])\b/i.test(text);
-  if (hasSeniorOrMid) {
-    return false;
-  }
-
-  // 1. Junior keywords: fresher, intern, internship, trainee, junior, jr., entry level
-  const juniorKeywords = /\b(?:fresher|intern|internship|trainee|junior|jr\.?|entry\s*level)\b/i;
-  if (juniorKeywords.test(text)) {
-    return true;
-  }
-
-  // 2. Junior year ranges: 0-1, 0-2, 1-2, 1-3, 0 to 2, 1 to 2, 0 to 1, 1 to 3
-  const juniorRanges = /\b(?:0\s*(?:-|–|to)\s*[12]|1\s*(?:-|–|to)\s*[23])\s*(?:years?|yrs?|yr)?\b/i;
-  if (juniorRanges.test(text)) {
-    return true;
-  }
-
-  // 3. Single year indicators: 2 years, 1 year, 0 years, 1+ year, 2+ years, 2 yrs
-  const juniorSingleYears = /\b(?:[012]\+?\s*(?:years?|yrs?|yr)|2\s*years?)\b/i;
-  if (juniorSingleYears.test(text)) {
-    return true;
-  }
-
-  // 4. Raw range notation (e.g. "0-2" or "1-2" or "1-3" in a table)
-  const rawRange = /\b(?:0\s*[-–]\s*[12]|1\s*[-–]\s*[23])\b/;
-  if (rawRange.test(text)) {
-    return true;
-  }
-
-  return false;
-}
-
-/**
- * Evaluates experience requirement around the matched QA role context.
- * Focuses on mid-to-senior level (3–6+ years).
- */
-function evaluateExperience(contextText, matchedWord) {
-  // Check for explicit range, e.g. 3-6 years, 4 to 6 yrs, 3 - 5 years
-  const rangeMatch = contextText.match(/(\d+)\s*(?:-|–|to)\s*(\d+)\s*(?:years?|yrs?)/i);
-  if (rangeMatch) {
-    const min = parseInt(rangeMatch[1], 10);
-    const max = parseInt(rangeMatch[2], 10);
-    if ((min >= 3 && min <= 6) || (min < 3 && max >= 4)) {
-      return { suitable: true, label: `Suitable: ${min}-${max} yrs` };
-    }
-    if (min > 6) {
-      return { suitable: true, label: `Lead (${min}-${max} yrs)` };
+  // De-duplicate links by href
+  const uniqueLinks = [];
+  const seenHrefs = new Set();
+  for (const l of allLinks) {
+    if (!seenHrefs.has(l.href)) {
+      seenHrefs.add(l.href);
+      uniqueLinks.push(l);
     }
   }
 
-  // Check for X+ years
-  const plusMatch = contextText.match(/(\d+)\+?\s*(?:years?|yrs?)(?:\s*(?:of\s*)?exp)?/i);
-  if (plusMatch) {
-    const yrs = parseInt(plusMatch[1], 10);
-    if (yrs >= 3 && yrs <= 6) {
-      return { suitable: true, label: `Suitable: ${yrs}+ yrs` };
-    }
-    if (yrs > 6) {
-      return { suitable: true, label: `Lead (${yrs}+ yrs)` };
-    }
-  }
-
-  // Check seniority keywords
-  if (/\b(?:senior|sr\.?|mid-senior|mid\s*level|intermediate)\b/i.test(contextText) || /\b(?:senior|sr\.?)\b/i.test(matchedWord)) {
-    return { suitable: true, label: 'Suitable: Mid-Senior level' };
-  }
-  if (/\b(?:lead|principal|architect|director|head\s+of)\b/i.test(contextText)) {
-    return { suitable: true, label: 'Lead / Principal' };
-  }
-
-  return { suitable: null, label: null };
+  return { text: combinedText, links: uniqueLinks };
 }
 
 /**
- * Searches for QA roles, filters out junior roles, and extracts ~200-character snippets.
+ * Searches homepage for Careers / Jobs links or embedded ATS iframes.
+ * Strictly ignores blog posts, articles, and general navigation.
  */
-function searchQARoles(textToSearch) {
-  const validMatches = [];
-
-  for (const { regex, name } of QA_ROLE_PATTERNS) {
-    const r = new RegExp(regex.source, 'gi');
-    let m;
-    while ((m = r.exec(textToSearch)) !== null) {
-      const matchIndex = m.index;
-      const matchLength = m[0].length;
-      const matchWord = m[0].trim();
-
-      // Skip false positives like FAQs, general Q&A
-      if (/faq|q&a/i.test(matchWord)) continue;
-
-      // Extract ~200-character snippet around match (approx 30 chars before, 150 chars after)
-      const start = Math.max(0, matchIndex - 30);
-      const end = Math.min(textToSearch.length, matchIndex + matchLength + 150);
-      let snippet = textToSearch.slice(start, end).replace(/\s+/g, ' ').trim();
-      if (start > 0) snippet = '...' + snippet;
-      if (end < textToSearch.length) snippet = snippet + '...';
-
-      // Inspect snippet and skip if junior / fresher (under 3 years)
-      if (isJuniorRole(snippet)) {
-        continue;
-      }
-
-      // Wider window for experience analysis (~300 characters)
-      const expStart = Math.max(0, matchIndex - 80);
-      const expEnd = Math.min(textToSearch.length, matchIndex + matchLength + 200);
-      const expContext = textToSearch.slice(expStart, expEnd);
-
-      const exp = evaluateExperience(expContext, matchWord);
-
-      let status = 'Active QA Role Found';
-      if (exp.label) {
-        status = `Active QA Role (${exp.label})`;
-      }
-
-      validMatches.push({
-        name,
-        matchWord,
-        snippet,
-        status,
-        suitable: exp.suitable
-      });
-
-      break; // One match per pattern is sufficient
-    }
-  }
-
-  // Prioritize explicitly suitable mid/senior roles
-  validMatches.sort((a, b) => {
-    if (a.suitable === true && b.suitable !== true) return -1;
-    if (b.suitable === true && a.suitable !== true) return 1;
-    return 0;
-  });
-
-  return validMatches;
-}
-
-/**
- * Finds candidate careers/jobs links on a loaded page.
- */
-async function findCareerLinks(page, originUrl) {
+async function findCareersUrl(page, originUrl) {
   try {
     return await page.evaluate((currentOrigin) => {
+      // 1. Check embedded iframes for known ATS platforms first
+      const iframes = Array.from(document.querySelectorAll('iframe'));
+      for (const f of iframes) {
+        const src = f.src || '';
+        if (/zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|personio/i.test(src)) {
+          return src;
+        }
+      }
+
+      // 2. Check candidate anchor links
       const anchors = Array.from(document.querySelectorAll('a'));
       const candidates = [];
 
@@ -267,12 +158,11 @@ async function findCareerLinks(page, originUrl) {
 
         let score = 0;
 
-        // Dedicated job portals get significant boost
-        if (/\b(?:careers?|jobs?)\.[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/i.test(href)) {
-          score += 120;
-        }
-        if (/zohorecruit|keka|darwinbox|lever\.co|greenhouse\.io|workable\.com/i.test(href)) {
+        // Dedicated job portals get top priority
+        if (/zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io/i.test(href)) {
           score += 150;
+        } else if (/\b(?:careers?|jobs?)\.[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/i.test(href)) {
+          score += 120;
         }
 
         // Text-based scoring
@@ -282,151 +172,182 @@ async function findCareerLinks(page, originUrl) {
           score += 60;
         }
 
-        // Href-based scoring
+        // Path-based scoring
         if (/\/(?:careers?|jobs?|current-openings|open-positions|join-us|work-with-us|join-our-team|join-with-us)\/?$/i.test(href)) {
           score += 80;
         } else if (/\b(?:careers?|jobs?|openings?|join-us|work-with-us|vacancies|job-openings)\b/i.test(href)) {
           score += 40;
         }
 
-        // Penalize same-page hash anchors (e.g. #career) if external/full URLs exist
+        // Penalize same-page hash fragments (#career)
         if (href.includes('#')) {
           score -= 50;
         }
 
-        // Penalize irrelevant paths
-        if (/blog|news|article|case-study|case-studies|privacy|terms|cookie/i.test(href)) {
-          score -= 80;
+        // Penalize completely unrelated paths
+        if (/blog|news|article|case-study|case-studies|privacy|terms|cookie|portfolio/i.test(href)) {
+          score -= 90;
         }
 
         if (score > 0) {
-          candidates.push({ text, href, score });
+          candidates.push({ href, score });
         }
       }
 
       candidates.sort((a, b) => b.score - a.score);
-      return candidates;
+      return candidates.length > 0 ? candidates[0].href : null;
     }, originUrl);
   } catch (err) {
+    return null;
+  }
+}
+
+/**
+ * Calls Gemini 2.5 Flash to verify active QA job openings.
+ */
+async function verifyJobsWithGemini(companyName, careersUrl, text, links) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.log(`  [Gemini] ⚠️ GEMINI_API_KEY environment variable not set. Skipping AI verification for ${companyName}.`);
+    return [];
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+
+  // Filter links for relevance to save tokens
+  const relevantLinks = links
+    .filter(l => /job|career|opening|position|apply|detail|view|req|recruit|qa|test|engineer|sdet/i.test(l.text + ' ' + l.href) || l.href.includes(new URL(careersUrl).hostname))
+    .slice(0, 50);
+
+  const linksList = relevantLinks.map(l => `- [${l.text || 'Link'}](${l.href})`).join('\n');
+  const truncatedText = text.slice(0, 15000);
+
+  const prompt = `You are an expert technical recruiter analyzing a company's career page for QA / Test Engineering job vacancies.
+
+Candidate Profile:
+- Experienced QA / Software Test Engineer with 4 years and 4 months of relevant experience.
+- Target roles: QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, Automation Engineer.
+- Experience criteria: Target mid-to-senior level (accept 3–6 years or unstated experience).
+- STRICT RULES:
+  1. Identify ONLY active, currently open job vacancies for QA/testing roles.
+  2. STRICTLY IGNORE company service descriptions, capabilities, software testing services offered to clients, testimonials, blog posts, or closed/expired roles.
+  3. STRICTLY EXCLUDE fresher, intern, internship, trainee, junior, 0-2 years roles, or high-level 8+ years manager/director roles.
+  4. For directJobUrl, find the exact clickable URL pointing to that specific job opening from the provided list of links. If the job is listed inline without its own URL, use "${careersUrl}".
+
+Company: ${companyName}
+Career Page: ${careersUrl}
+
+Clickable Links on Career Page:
+${linksList || '(No separate job links detected)'}
+
+Career Page Text Content:
+${truncatedText}
+
+Return a valid JSON object matching the requested schema. If no suitable active QA vacancies are found, return matchingJobs as an empty array [].`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: GEMINI_JOB_SCHEMA
+      }
+    });
+
+    const parsed = JSON.parse(response.text);
+    return parsed.matchingJobs || [];
+  } catch (err) {
+    console.error(`  [Gemini Error] ${companyName}:`, err.message.split('\n')[0]);
     return [];
   }
 }
 
 /**
- * Scans a single company within an isolated page.
+ * Scans a single company:
+ * 1. Strict Career Page only: finds career page. If none, skips completely.
+ * 2. Extracts text and links from career page and iframes.
+ * 3. Pre-filters with regex: only calls Gemini if QA/testing keywords appear.
+ * 4. Gemini verifies and extracts exact job vacancies, experience, and direct links.
  */
 async function scanSingleCompany(context, comp, itemNum, total, workerId) {
-  let record = {
-    companyName: comp.name,
-    website: comp.url || '',
-    qaStatus: '',
-    matchedSnippet: '',
-    applyContact: ''
-  };
-
   if (!comp.url) {
-    record.qaStatus = 'Website Inaccessible / Timeout';
-    return record;
+    return [];
   }
 
   const page = await context.newPage();
-  let isAccessible = false;
-  let homepageEmails = { allEmails: [], hrEmails: [], primaryHrEmail: null };
   let careersUrl = null;
-  let careerPageText = '';
-  let hpText = '';
+  let pageText = '';
+  let pageLinks = [];
 
   try {
-    // Step 1: Open official website
+    // Step 1: Open homepage to locate Careers / Openings link or ATS iframe
     await page.goto(comp.url, {
       timeout: TIMEOUT_MS,
       waitUntil: 'domcontentloaded'
     });
 
-    isAccessible = true;
+    careersUrl = await findCareersUrl(page, comp.url);
 
-    // Extract text and emails from homepage
-    hpText = await extractAllFramesText(page);
-    let hpHtml = '';
-    try {
-      hpHtml = await page.evaluate(() => (document.documentElement ? document.documentElement.outerHTML : ''));
-    } catch (e) {}
-
-    homepageEmails = extractEmails(hpText, hpHtml);
-
-    // Search for careers / jobs link
-    const careerCandidates = await findCareerLinks(page, comp.url);
-    if (careerCandidates.length > 0) {
-      careersUrl = careerCandidates[0].href;
+    // Strict Career Page check: If no career page or job board found, skip completely!
+    if (!careersUrl) {
+      console.log(`[Worker ${workerId}] [${itemNum}/${total}] ⏩ Skipped: ${comp.name} (No career page / job board found)`);
+      return [];
     }
 
-    // Step 2: Navigate to Careers page if found
-    if (careersUrl) {
-      try {
-        await page.goto(careersUrl, {
-          timeout: TIMEOUT_MS,
-          waitUntil: 'domcontentloaded'
-        });
-        // Wait 2 seconds for JS job boards / iframes to render
-        await page.waitForTimeout(2000);
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🔍 Found Career Page: ${comp.name} -> ${careersUrl}`);
 
-        careerPageText = await extractAllFramesText(page);
-        let cpHtml = '';
-        try {
-          cpHtml = await page.evaluate(() => (document.documentElement ? document.documentElement.outerHTML : ''));
-        } catch (e) {}
+    // Step 2: Navigate to the Career page
+    await page.goto(careersUrl, {
+      timeout: TIMEOUT_MS,
+      waitUntil: 'domcontentloaded'
+    });
+    // Wait 2 seconds for JS job boards / ATS iframes to render
+    await page.waitForTimeout(2000);
 
-        const careerEmails = extractEmails(careerPageText, cpHtml);
-        if (careerEmails.primaryHrEmail) {
-          homepageEmails.primaryHrEmail = careerEmails.primaryHrEmail;
-        }
-        homepageEmails.allEmails = Array.from(new Set([...homepageEmails.allEmails, ...careerEmails.allEmails]));
-        homepageEmails.hrEmails = Array.from(new Set([...homepageEmails.hrEmails, ...careerEmails.hrEmails]));
-      } catch (cErr) {
-        careerPageText = '';
-      }
-    }
+    // Step 3: Extract visible text and links from career page and any iframes
+    const extracted = await extractPageTextAndLinks(page);
+    pageText = extracted.text;
+    pageLinks = extracted.links;
+
   } catch (err) {
-    isAccessible = false;
+    // If navigation times out or fails, skip safely
+    return [];
   } finally {
     try { await page.close(); } catch (e) {}
   }
 
-  // Step 3: Determine QA Status, Snippet, and Apply Email/Link
-  if (!isAccessible) {
-    record.qaStatus = 'Website Inaccessible / Timeout';
-  } else {
-    // Prioritize searching the careers page; if no careers page was found/loaded, search homepage
-    const textToSearch = careerPageText && careerPageText.trim().length > 50 ? careerPageText : hpText;
-    const qaMatches = searchQARoles(textToSearch);
-
-    // Formulate Apply Contact
-    const contactUrl = careersUrl || comp.url;
-    const hrEmail = homepageEmails.primaryHrEmail;
-
-    if (hrEmail && contactUrl) {
-      record.applyContact = `${hrEmail} | ${contactUrl}`;
-    } else {
-      record.applyContact = hrEmail || contactUrl || '';
-    }
-
-    if (qaMatches.length > 0) {
-      const match = qaMatches[0];
-      record.matchedSnippet = match.snippet;
-      record.qaStatus = match.status;
-    } else if (homepageEmails.primaryHrEmail) {
-      record.qaStatus = 'No active QA role (Open application available)';
-    } else {
-      record.qaStatus = 'No active QA role';
-    }
+  // Step 4: Pre-filter: Check if career page mentions QA/testing
+  if (!QA_PREFILTER_REGEX.test(pageText)) {
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] ⚪ No QA keywords on career page: ${comp.name}`);
+    return [];
   }
 
-  return record;
+  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Gemini: ${comp.name}`);
+
+  // Step 5: Gemini Verification
+  const confirmedJobs = await verifyJobsWithGemini(comp.name, careersUrl, pageText, pageLinks);
+
+  if (confirmedJobs.length > 0) {
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🎯 GEMINI CONFIRMED ${confirmedJobs.length} QA ROLE(S) for ${comp.name}:`);
+    for (const job of confirmedJobs) {
+      console.log(`     - ${job.jobTitle} (${job.experienceRequired}) -> ${job.directJobUrl}`);
+    }
+  } else {
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] ❌ Gemini rejected: No active mid/senior QA vacancies for ${comp.name}`);
+  }
+
+  // Format into final records
+  return confirmedJobs.map(job => ({
+    companyName: comp.name,
+    jobTitle: job.jobTitle,
+    experience: job.experienceRequired,
+    directJobLink: job.directJobUrl
+  }));
 }
 
 /**
  * Wraps scanSingleCompany in a hard 30-second timeout using Promise.race.
- * Force-closes context if timeout fires.
  */
 async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId) {
   let context = null;
@@ -434,17 +355,11 @@ async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerI
 
   const timeoutPromise = new Promise((resolve) => {
     timer = setTimeout(async () => {
-      console.log(`[Worker ${workerId}] [${itemNum}/${total}] ⚠️ Hard 30s Timeout exceeded on: ${comp.name}`);
+      console.log(`[Worker ${workerId}] [${itemNum}/${total}] ⚠️ Hard 30s Timeout on: ${comp.name}`);
       if (context) {
         try { await context.close(); } catch (e) {}
       }
-      resolve({
-        companyName: comp.name,
-        website: comp.url || '',
-        qaStatus: 'Website Inaccessible / Timeout',
-        matchedSnippet: '',
-        applyContact: ''
-      });
+      resolve([]);
     }, COMPANY_HARD_TIMEOUT_MS);
   });
 
@@ -454,16 +369,10 @@ async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerI
         ignoreHTTPSErrors: true,
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
       });
-      const record = await scanSingleCompany(context, comp, itemNum, total, workerId);
-      return record;
+      const results = await scanSingleCompany(context, comp, itemNum, total, workerId);
+      return results;
     } catch (err) {
-      return {
-        companyName: comp.name,
-        website: comp.url || '',
-        qaStatus: 'Website Inaccessible / Timeout',
-        matchedSnippet: '',
-        applyContact: ''
-      };
+      return [];
     } finally {
       clearTimeout(timer);
       if (context) {
@@ -476,9 +385,9 @@ async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerI
 }
 
 /**
- * Generates clean OPEN_ROLES.md report.
+ * Generates clean OPEN_ROLES.md containing ONLY companies with confirmed active QA roles.
  */
-function generateOpenRolesMarkdown(allResults) {
+function generateOpenRolesMarkdown(confirmedOpenings, totalCompaniesScanned) {
   const now = new Date();
   const istDateString = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'full',
@@ -486,74 +395,27 @@ function generateOpenRolesMarkdown(allResults) {
     timeZone: 'Asia/Kolkata'
   }).format(now);
 
-  const activeRoles = allResults.filter(r => r.qaStatus.startsWith('Active QA Role'));
-  const openApplications = allResults.filter(r => r.qaStatus === 'No active QA role (Open application available)');
-  const noRoles = allResults.filter(r => r.qaStatus === 'No active QA role');
-  const inaccessible = allResults.filter(r => r.qaStatus === 'Website Inaccessible / Timeout');
-
-  let md = `# Infopark QA Scanner - Open Roles Report\n\n`;
+  let md = `# Infopark QA Scanner - Confirmed Active QA Roles\n\n`;
   md += `> **Last Scan:** ${istDateString}  \n`;
-  md += `> **Total Companies Scanned:** ${allResults.length}  \n`;
-  md += `> **Active Mid/Senior QA Roles:** ${activeRoles.length}  \n`;
-  md += `> **Open Applications (HR Email Found):** ${openApplications.length}  \n`;
-  md += `> **No Active Role:** ${noRoles.length} | **Inaccessible / Timed Out:** ${inaccessible.length}\n\n`;
+  md += `> **Total Companies Checked:** ${totalCompaniesScanned}  \n`;
+  md += `> **Confirmed Active QA Openings:** ${confirmedOpenings.length}  \n`;
+  md += `> **AI Verification:** Powered by Gemini 2.5 Flash (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
 
-  md += `## 🎯 Active QA Roles (Mid / Senior Level: 3–6+ Years)\n\n`;
-  if (activeRoles.length === 0) {
+  md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
+
+  if (confirmedOpenings.length === 0) {
     md += `*No active mid/senior QA roles detected in this scan.*\n\n`;
   } else {
-    md += `| # | Company Name | QA Status / Experience | Matched Snippet | Apply Link / Email |\n`;
+    md += `| # | Company Name | Job Title | Experience | Direct Job Link |\n`;
     md += `|---|---|---|---|---|\n`;
-    activeRoles.forEach((r, idx) => {
-      const compLink = r.website ? `[${escapeMd(r.companyName)}](${r.website})` : escapeMd(r.companyName);
-      const snippet = escapeMd(r.matchedSnippet);
-
-      let contactMd = '';
-      if (r.applyContact.includes('|')) {
-        const [email, link] = r.applyContact.split('|').map(s => s.trim());
-        contactMd = `[\`${email}\`](mailto:${email})<br>[Careers Link](${link})`;
-      } else if (r.applyContact.startsWith('http')) {
-        contactMd = `[Careers Link](${r.applyContact})`;
-      } else if (r.applyContact.includes('@')) {
-        contactMd = `[\`${r.applyContact}\`](mailto:${r.applyContact})`;
-      } else {
-        contactMd = escapeMd(r.applyContact);
-      }
-
-      md += `| ${idx + 1} | ${compLink} | **${escapeMd(r.qaStatus)}** | ${snippet} | ${contactMd} |\n`;
+    confirmedOpenings.forEach((job, idx) => {
+      const linkText = job.directJobLink.startsWith('http') ? `[Apply / View Role](${job.directJobLink})` : escapeMd(job.directJobLink);
+      md += `| ${idx + 1} | **${escapeMd(job.companyName)}** | ${escapeMd(job.jobTitle)} | ${escapeMd(job.experience)} | ${linkText} |\n`;
     });
     md += `\n`;
   }
 
-  md += `## 📬 No Active QA Role (Open Application Available)\n\n`;
-  md += `These companies do not currently list an active mid/senior QA opening, but direct HR/recruitment email addresses were discovered for open or unsolicited applications:\n\n`;
-
-  if (openApplications.length === 0) {
-    md += `*No open application HR emails found.*\n\n`;
-  } else {
-    md += `| # | Company Name | HR / Careers Email | Careers / Official Website |\n`;
-    md += `|---|---|---|---|\n`;
-    openApplications.forEach((r, idx) => {
-      const compLink = r.website ? `[${escapeMd(r.companyName)}](${r.website})` : escapeMd(r.companyName);
-      let email = '';
-      let link = r.website || '';
-      if (r.applyContact.includes('|')) {
-        const parts = r.applyContact.split('|').map(s => s.trim());
-        email = parts[0];
-        link = parts[1] || link;
-      } else if (r.applyContact.includes('@')) {
-        email = r.applyContact;
-      }
-
-      const emailMd = email ? `[\`${email}\`](mailto:${email})` : 'N/A';
-      const linkMd = link ? `[Link](${link})` : 'N/A';
-
-      md += `| ${idx + 1} | ${compLink} | ${emailMd} | ${linkMd} |\n`;
-    });
-    md += `\n`;
-  }
-
-  md += `---\n*Report generated automatically by [infopark-qa-scanner](file:///d:/Project/infopark-qa-scanner).*\n`;
+  md += `---\n*Report generated automatically by [infopark-qa-scanner](file:///d:/Project/infopark-qa-scanner). Only active, verified vacancies are listed.*\n`;
 
   return md;
 }
@@ -566,7 +428,7 @@ async function runScanner(customLimit = null) {
 
   const allCompanies = JSON.parse(fs.readFileSync(COMPANIES_FILE, 'utf8'));
 
-  // Support CLI limit argument: e.g. node scanner.js --limit 5
+  // Support CLI limit argument: e.g. node scanner.js --limit 10
   const args = process.argv.slice(2);
   let limit = customLimit;
   const limitIdx = args.indexOf('--limit');
@@ -582,8 +444,9 @@ async function runScanner(customLimit = null) {
   const total = companies.length;
 
   console.log(`\n======================================================`);
-  console.log(`Infopark QA Scanner (Concurrency: ${CONCURRENCY}, Hard Timeout: ${COMPANY_HARD_TIMEOUT_MS / 1000}s)`);
+  console.log(`Infopark QA Scanner - Gemini AI Verified (Concurrency: ${CONCURRENCY})`);
   console.log(`Scanning ${total} companies (${limit ? 'Test run limit: ' + limit : 'Full list of ' + allCompanies.length})`);
+  console.log(`AI Model: gemini-2.5-flash | Filter: Mid-Senior QA (3–6 yrs)`);
   console.log(`======================================================\n`);
 
   const startTime = Date.now();
@@ -592,7 +455,7 @@ async function runScanner(customLimit = null) {
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
   });
 
-  const allResults = new Array(total);
+  const allConfirmedJobs = [];
   let nextCompanyIndex = 0;
   let completedCount = 0;
 
@@ -604,15 +467,16 @@ async function runScanner(customLimit = null) {
       const comp = companies[i];
       const itemNum = i + 1;
 
-      const record = await scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId);
-      allResults[i] = record;
+      const jobs = await scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId);
+      if (jobs && jobs.length > 0) {
+        allConfirmedJobs.push(...jobs);
+      }
 
       completedCount++;
-      console.log(`[${completedCount}/${total}] Done: ${comp.name} -> ${record.qaStatus}`);
+      console.log(`[${completedCount}/${total}] Done: ${comp.name} (${jobs.length} confirmed QA roles)`);
     }
   }
 
-  // Run concurrency pool of workers (up to concurrency or total companies)
   const poolSize = Math.min(CONCURRENCY, total);
   await Promise.all(
     Array.from({ length: poolSize }, (_, idx) => worker(idx + 1))
@@ -622,39 +486,27 @@ async function runScanner(customLimit = null) {
 
   const totalTimeSec = Math.round((Date.now() - startTime) / 1000);
   console.log(`\nScan completed in ${totalTimeSec} seconds (${(totalTimeSec / 60).toFixed(1)} minutes).`);
+  console.log(`Total verified active QA openings found: ${allConfirmedJobs.length}`);
 
-  // 1. Overwrite results.csv fresh (no duplicate rows)
-  const csvHeader = 'Company Name,Website,QA Opening Status,Matched Snippet,Apply Email / Link\n';
-  const csvRows = allResults.map(record => [
-    escapeCsv(record.companyName),
-    escapeCsv(record.website),
-    escapeCsv(record.qaStatus),
-    escapeCsv(record.matchedSnippet),
-    escapeCsv(record.applyContact)
-  ].join(',')).join('\n') + '\n';
+  // 1. Overwrite results.csv with ONLY confirmed active openings
+  // Exact columns: Company Name, Job Title, Experience, Direct Job Link
+  const csvHeader = 'Company Name,Job Title,Experience,Direct Job Link\n';
+  const csvRows = allConfirmedJobs.map(job => [
+    escapeCsv(job.companyName),
+    escapeCsv(job.jobTitle),
+    escapeCsv(job.experience),
+    escapeCsv(job.directJobLink)
+  ].join(',')).join('\n') + (allConfirmedJobs.length > 0 ? '\n' : '');
 
   fs.writeFileSync(RESULTS_FILE, csvHeader + csvRows, 'utf8');
-  console.log(`Successfully overwritten fresh results in: ${RESULTS_FILE}`);
+  console.log(`Successfully overwritten fresh results in: ${RESULTS_FILE} (${allConfirmedJobs.length} rows)`);
 
-  // 2. Generate OPEN_ROLES.md
-  const markdownReport = generateOpenRolesMarkdown(allResults);
+  // 2. Overwrite OPEN_ROLES.md with ONLY confirmed active openings
+  const markdownReport = generateOpenRolesMarkdown(allConfirmedJobs, total);
   fs.writeFileSync(REPORT_FILE, markdownReport, 'utf8');
   console.log(`Successfully generated report in: ${REPORT_FILE}`);
 
-  // Summary Report
-  console.log(`\n======================================================`);
-  console.log(`Summary Report (${total} companies scanned)`);
-  console.log(`======================================================`);
-  const statusCounts = {};
-  for (const r of allResults) {
-    statusCounts[r.qaStatus] = (statusCounts[r.qaStatus] || 0) + 1;
-  }
-  for (const [st, count] of Object.entries(statusCounts)) {
-    console.log(`- ${st}: ${count}`);
-  }
-  console.log(`======================================================\n`);
-
-  return allResults;
+  return allConfirmedJobs;
 }
 
 if (require.main === module) {
@@ -666,4 +518,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runScanner, generateOpenRolesMarkdown, isJuniorRole };
+module.exports = { runScanner, verifyJobsWithGemini };
