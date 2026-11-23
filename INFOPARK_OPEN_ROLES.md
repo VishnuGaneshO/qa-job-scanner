@@ -1,7 +1,7 @@
 # Infopark QA Scanner - Confirmed Active QA Roles
 
 > **Tech Zone / Park:** Infopark  
-> **Last Scan:** Monday, 23 November 2026 at 2:49:22 am IST  
+> **Last Scan:** Monday, 23 November 2026 at 2:57:59 pm IST  
 > **Total Companies Checked:** 409  
 > **Confirmed Active QA Openings:** 0  
 > **AI Verification:** Powered by Groq (llama-3.3-70b-versatile) (Targeting 4+ years / Mid-Senior QA: 3–6 years)
