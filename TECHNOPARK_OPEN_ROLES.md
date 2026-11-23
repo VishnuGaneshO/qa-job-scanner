@@ -1,7 +1,7 @@
 # Technopark QA Scanner - Confirmed Active QA Roles
 
 > **Tech Zone / Park:** Technopark  
-> **Last Scan:** Monday, 23 November 2026 at 2:58:17 am IST  
+> **Last Scan:** Monday, 23 November 2026 at 2:59:12 pm IST  
 > **Total Companies Checked:** 499  
 > **Confirmed Active QA Openings:** 0  
 > **AI Verification:** Powered by Groq (llama-3.3-70b-versatile) (Targeting 4+ years / Mid-Senior QA: 3–6 years)
