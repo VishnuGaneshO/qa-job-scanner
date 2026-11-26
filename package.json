@@ -1,12 +1,11 @@
 {
-  "name": "infopark-qa-scanner",
+  "name": "kerala-qa-scanner",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Automated IT park & statewide QA job scanner for Kerala",
+  "main": "runKeralaScan.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "scrape": "node getCompanies.js",
-    "scan": "node scanner.js"
+    "build-companies": "node buildKeralaCompanies.js",
+    "scan": "node runKeralaScan.js"
   },
   "keywords": [],
   "author": "",

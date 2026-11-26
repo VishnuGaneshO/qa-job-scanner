@@ -61,8 +61,8 @@ function parseWaitTime(err) {
 }
 
 /**
- * Executes a Groq API completion using multi-model fallback, max_tokens: 450,
- * JSON mode, and automatic 429 rate-limit wait & retry.
+ * Executes a Groq API completion using multi-model fallback, max completion tokens: 1000,
+ * reasoning_effort: "low" for OpenAI OSS models, JSON mode, and automatic 429 rate-limit wait & retry.
  *
  * @param {Array} messages - Chat completion messages
  * @param {Object} options - Optional overrides (e.g. temperature)
@@ -86,14 +86,23 @@ async function callGroqWithFallback(messages, options = {}) {
           try {
             await paceRequest();
 
-            const completion = await groq.chat.completions.create({
+            const completionParams = {
               model,
               messages,
               response_format: { type: 'json_object' },
-              max_tokens: 450, // Prevents reserving unnecessary output tokens against 8,000 TPM
+              max_tokens: 1000,
+              max_completion_tokens: 1000,
               temperature: 0.1,
               ...options
-            });
+            };
+
+            // Include reasoning_effort: "low" for OpenAI OSS reasoning models
+            // so they do not exhaust completion tokens on internal reasoning before producing JSON
+            if (model.includes('openai/gpt-oss')) {
+              completionParams.reasoning_effort = 'low';
+            }
+
+            const completion = await groq.chat.completions.create(completionParams);
 
             const content = completion.choices[0]?.message?.content || '{}';
             return resolve({ content, modelUsed: model });
@@ -106,7 +115,6 @@ async function callGroqWithFallback(messages, options = {}) {
               console.warn(`  [Groq 429 TPM] Model ${model} rate-limited. Falling back to next model...`);
               continue; // Try next model in FALLBACK_MODELS
             } else {
-              // If other error (e.g. 404 or bad request), try next model or continue
               console.warn(`  [Groq Error] Model ${model} failed (${errMsg}). Trying next fallback model...`);
               continue;
             }

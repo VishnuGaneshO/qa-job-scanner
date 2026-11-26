@@ -5,10 +5,9 @@ const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'kerala_companies.json');
-const LATEST_MD_FILE = path.join(__dirname, 'KERALA_LATEST_ROLES.md');
-const LATEST_CSV_FILE = path.join(__dirname, 'kerala_latest_qa_jobs.csv');
 const ARCHIVE_CSV_FILE = path.join(__dirname, 'kerala_jobs_archive.csv');
 const SEEN_JOBS_FILE = path.join(__dirname, 'kerala_seen_jobs.json');
+const RESULTS_DIR = path.join(__dirname, 'results');
 
 // Scanner configurations
 const CONCURRENCY = 5;
@@ -45,6 +44,52 @@ const TAVILY_SEARCH_QUERIES = [
 
 // Pre-filter regex for Phase 1 Playwright scanner
 const QA_PREFILTER_REGEX = /\b(QA|Quality\s+Analyst|Quality\s+Assurance|Software\s+Tester|Test\s+Engineer|Tester|Testing|SDET|Automation\s+Engineer|Selenium|Playwright|Cypress|Test\s+Automation)\b/i;
+
+// Strict blocked terms for junior and non-software automation roles
+const BLOCKED_TITLE_KEYWORDS = [
+  'junior',
+  'jr.',
+  'jr ',
+  'intern',
+  'trainee',
+  'fresher',
+  'entry level',
+  'entry-level',
+  'graduate',
+  'vehicle',
+  'automotive',
+  'mechanical',
+  'plc',
+  'scada',
+  'industrial automation',
+  'hardware test',
+  'embedded'
+];
+
+/**
+ * Returns today's date in IST formatted as YYYY-MM-DD.
+ */
+function getIstDateKey() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+/**
+ * Strict JavaScript post-filter on jobTitle (case-insensitive).
+ * Drops any title matching junior, entry-level, intern, trainee, or non-software automation (vehicle, mechanical, plc, etc.).
+ */
+function isBlockedJobTitle(jobTitle) {
+  if (!jobTitle) return true;
+  const lower = String(jobTitle).toLowerCase().trim();
+  for (const term of BLOCKED_TITLE_KEYWORDS) {
+    if (lower.includes(term)) {
+      return true;
+    }
+  }
+  if (/\bjr\b/i.test(lower)) {
+    return true;
+  }
+  return false;
+}
 
 /**
  * Escapes a string for safe CSV output.
@@ -83,7 +128,6 @@ function normalizeJobUrl(rawUrl) {
     const u = new URL(clean);
     u.hash = '';
 
-    // Strip common tracking parameters while keeping functional IDs (like jobId, reqId)
     const trackingParams = [
       'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
       'ref', 'source', 'fbclid', 'gclid', 'trk', 'tracking', '_branch_match_id'
@@ -160,33 +204,36 @@ function extractRelevantJdText(fullText, maxChars = MAX_TEXT_CHARS) {
 }
 
 /**
- * Strict JavaScript Experience Filter for a candidate with 4 years and 5 months experience.
- * - REJECT if title indicates intern, trainee, or fresher
+ * Strict JavaScript Experience & Role Filter for a candidate with 4 years and 5 months experience.
+ * - REJECT if title matches blocked non-software terms (vehicle, mechanical, plc, etc.)
+ * - REJECT if title indicates junior, intern, trainee, or fresher
  * - REJECT if minYears !== null && minYears >= 5 (excludes 5+, 5-8, 6+, etc.)
  * - REJECT if maxYears !== null && maxYears <= 2 (excludes fresher, intern, 0-2 years)
  * - ACCEPT if minYears <= 4 && (maxYears === null || maxYears >= 4) (e.g. 4-7, 2-8, 3-5, 3+, 4+)
  * - ACCEPT if both minYears and maxYears are null (unstated), unless title indicates intern/fresher
  */
 function isExperienceMatch(job) {
-  const title = (job.jobTitle || '').toLowerCase();
-  if (/\b(intern|internship|trainee|fresher|entry\s*level)\b/i.test(title)) {
+  const title = job.jobTitle || '';
+
+  // 1. Strict filter against junior and non-software automation roles
+  if (isBlockedJobTitle(title)) {
     return false;
   }
 
   const min = (typeof job.minYears === 'number' && !isNaN(job.minYears)) ? job.minYears : null;
   const max = (typeof job.maxYears === 'number' && !isNaN(job.maxYears)) ? job.maxYears : null;
 
-  // 1. REJECT if minYears >= 5
+  // 2. REJECT if minYears >= 5
   if (min !== null && min >= 5) {
     return false;
   }
 
-  // 2. REJECT if maxYears <= 2
+  // 3. REJECT if maxYears <= 2
   if (max !== null && max <= 2) {
     return false;
   }
 
-  // 3. ACCEPT if minYears <= 4 and (maxYears === null || maxYears >= 4)
+  // 4. ACCEPT if minYears <= 4 and (maxYears === null || maxYears >= 4)
   if (min !== null && min <= 4) {
     if (max === null || max >= 4) {
       return true;
@@ -194,7 +241,7 @@ function isExperienceMatch(job) {
     return false;
   }
 
-  // 4. If minYears is unstated (null):
+  // 5. If minYears is unstated (null):
   if (min === null) {
     if (max === null) {
       return true;
@@ -301,7 +348,6 @@ async function extractPageTextAndLinks(page) {
 async function findCareersUrl(page, originUrl) {
   try {
     return await page.evaluate((currentOrigin) => {
-      // 1. Embedded ATS iframes
       const iframes = Array.from(document.querySelectorAll('iframe'));
       for (const f of iframes) {
         const src = f.src || '';
@@ -310,7 +356,6 @@ async function findCareersUrl(page, originUrl) {
         }
       }
 
-      // 2. Candidate links
       const anchors = Array.from(document.querySelectorAll('a'));
       const candidates = [];
 
@@ -375,16 +420,16 @@ async function verifyParkJobsWithGroq(companyName, careersUrl, text, links, runE
   const prompt = `You are an expert technical recruiter analyzing a company's career page for QA / Test Engineering job vacancies.
 
 Candidate Profile:
-- Experienced QA / Software Test Engineer with 4 years and 5 months of relevant experience.
-- Target roles: QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, Automation Engineer.
+- Experienced Mid/Senior QA / Software Test Engineer with 4 years and 5 months of relevant software testing experience.
+- Target roles: Software QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS).
 
 CRITICAL INSTRUCTIONS:
-1. Identify ONLY active, currently open job vacancies for QA/testing roles.
-2. STRICTLY IGNORE company service descriptions, capabilities, software testing services offered to clients, testimonials, blog posts, or closed/expired roles.
-3. For directJobUrl, find the exact clickable URL pointing to that specific job opening from the provided list of links. If the job is listed inline without its own URL, use "${careersUrl}".
-4. EXPERIENCE PARSING (VERY IMPORTANT):
-   - Scan the entire JD text carefully for any experience requirements before returning "Not specified".
-   - Look for terms like "3-5 years", "4+ yrs", "2 to 6 years of experience", "min 4 years", etc.
+1. ONLY accept Software QA, Quality Analyst, Software Tester, Test Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS) roles.
+2. STRICTLY REJECT hardware, mechanical, vehicle, automotive, industrial, PLC, robotics, or manufacturing automation roles.
+3. STRICTLY REJECT junior, associate, entry-level, intern, trainee, or fresher roles.
+4. STRICTLY IGNORE company service descriptions, capabilities, software testing services offered to clients, testimonials, blog posts, or closed/expired roles.
+5. For directJobUrl, find the exact clickable URL pointing to that specific job opening from the provided list of links. If the job is listed inline without its own URL, use "${careersUrl}".
+6. EXPERIENCE PARSING:
    - Extract:
      * experienceText: exact snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
      * minYears: numeric lower bound (e.g. 4 for "4-7 years", 3 for "3+ yrs", 0 for "Fresher", or null if unstated)
@@ -412,7 +457,7 @@ Respond ONLY with a valid JSON object in this exact format:
   ]
 }
 
-If no active QA vacancies are found, return {"matchingJobs": []}.`;
+If no active software QA vacancies are found, return {"matchingJobs": []}.`;
 
   try {
     const messages = [
@@ -452,7 +497,7 @@ If no active QA vacancies are found, return {"matchingJobs": []}.`;
       if (isExperienceMatch(normalizedJob)) {
         filteredJobs.push(normalizedJob);
       } else {
-        console.log(`  [Filter] ⚪ Excluded by experience filter: ${companyName} - ${normalizedJob.jobTitle} (${normalizedJob.experienceText}, min: ${normalizedJob.minYears}, max: ${normalizedJob.maxYears})`);
+        console.log(`  [Filter] ⚪ Excluded by experience/title filter: ${companyName} - ${normalizedJob.jobTitle} (${normalizedJob.experienceText}, min: ${normalizedJob.minYears}, max: ${normalizedJob.maxYears})`);
       }
     }
 
@@ -647,23 +692,20 @@ async function verifyDiscoveryCandidateWithGroq(candidate, itemNum, total, runEr
 
   const focusedJdText = extractRelevantJdText(fullContent, MAX_TEXT_CHARS);
 
-  const prompt = `You are an expert technical recruiter analyzing a job opening for QA / Test Engineering vacancies in Kerala, India (Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode, Calicut, or Remote Kerala/India).
+  const prompt = `You are an expert technical recruiter analyzing a job opening for Software QA / Test Engineering vacancies in Kerala, India (Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode, Calicut, or Remote Kerala/India).
 
 Candidate Profile:
-- Experienced QA / Software Test Engineer with 4 years and 5 months of relevant experience.
-- Target roles: QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, Automation Engineer.
+- Experienced Mid/Senior QA / Software Test Engineer with 4 years and 5 months of relevant software testing experience.
+- Target roles: Software QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS).
 
 CRITICAL INSTRUCTIONS:
-1. Verify if this page represents an ACTIVE, currently open job vacancy for a QA/testing role.
-2. STRICTLY IGNORE blog posts, articles, software testing services offered to clients, testimonials, course/training institutes, resumes, or expired/closed listings.
-3. Location must be Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode, Calicut, Kerala, or Remote (India/Kerala). Exclude roles based exclusively in other cities (like Bangalore, Chennai, Hyderabad, Pune, etc.) unless specifically remote.
-4. EXPERIENCE PARSING (VERY IMPORTANT):
-   - Scan the entire JD text carefully for any experience requirements before returning "Not specified".
-   - Look for terms like "3-5 years", "4+ yrs", "2 to 6 years of experience", "min 4 years", etc.
-   - Extract:
-     * experienceText: exact snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
-     * minYears: numeric lower bound (e.g. 4 for "4-7 years", 3 for "3+ yrs", 0 for "Fresher", or null if unstated)
-     * maxYears: numeric upper bound (e.g. 7 for "4-7 years", null for "3+ yrs", or null if unstated)
+1. ONLY accept Software QA, Quality Analyst, Software Tester, Test Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS) roles.
+2. STRICTLY REJECT hardware, mechanical, vehicle, automotive, industrial, PLC, robotics, or manufacturing automation roles.
+3. STRICTLY REJECT junior, associate, entry-level, intern, trainee, or fresher roles.
+4. Location must be Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode, Calicut, Kerala, or Remote (India/Kerala). Exclude roles based exclusively in other cities unless specifically remote.
+5. STRICTLY IGNORE blog posts, articles, software testing services offered to clients, testimonials, course/training institutes, resumes, or expired/closed listings.
+6. EXPERIENCE PARSING:
+   - Extract exact experienceText, minYears, and maxYears.
 
 Job Page Details:
 Title: ${candidate.title || ''}
@@ -674,7 +716,7 @@ ${focusedJdText}
 
 Respond ONLY with a valid JSON object in one of two formats:
 
-If this is a genuine QA opening:
+If this is a genuine software QA opening:
 {
   "isMatch": true,
   "companyName": "Company Name",
@@ -686,7 +728,7 @@ If this is a genuine QA opening:
   "directJobUrl": "${candidate.url}"
 }
 
-If NOT an active QA opening:
+If NOT an active software QA opening:
 {
   "isMatch": false,
   "reason": "Brief reason"
@@ -736,7 +778,7 @@ If NOT an active QA opening:
         console.log(`[Web Discovery] [${itemNum}/${total}] 🎯 ACCEPTED (${modelUsed}): ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experience})`);
         return candidateJob;
       } else {
-        console.log(`[Web Discovery] [${itemNum}/${total}] ⚪ Experience filtered: ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experience})`);
+        console.log(`[Web Discovery] [${itemNum}/${total}] ⚪ Filtered out (experience / blocked title): ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experience})`);
         return null;
       }
     } else {
@@ -801,7 +843,7 @@ function formatErrorsMarkdown(runErrors) {
 }
 
 /**
- * Generates KERALA_LATEST_ROLES.md report.
+ * Generates date-stamped Markdown report.
  */
 function generateLatestMarkdownReport(newJobs, totalCompaniesChecked, totalCandidatesEvaluated, runErrors = []) {
   const now = new Date();
@@ -813,13 +855,13 @@ function generateLatestMarkdownReport(newJobs, totalCompaniesChecked, totalCandi
 
   const statusStr = runErrors.length === 0 ? 'Success' : `Completed with ${runErrors.length} Error(s)`;
 
-  let md = `# Kerala QA Scanner - Latest Active Openings\n\n`;
+  let md = `# Kerala QA Scanner - Verified Active Openings\n\n`;
   md += `### 📋 Run Summary\n`;
   md += `- **Last Run:** ${istDateString}\n`;
   md += `- **Status:** ${statusStr}\n`;
   md += `- **Total Checked:** ${totalCompaniesChecked} park companies + ${totalCandidatesEvaluated} web discovery URLs\n`;
   md += `- **New Openings Found:** ${newJobs.length}\n`;
-  md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m experience)\n`;
+  md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m Software QA)\n`;
   md += `- **Scope:** Infopark, Technopark, Cyberpark Kozhikode, UL CyberPark & Statewide Web Discovery\n\n`;
   md += `---\n\n`;
 
@@ -851,12 +893,24 @@ function generateLatestMarkdownReport(newJobs, totalCompaniesChecked, totalCandi
  */
 async function runKeralaScan() {
   const startTime = Date.now();
+  const dateKey = getIstDateKey();
+
+  // Ensure results/ directory exists
+  if (!fs.existsSync(RESULTS_DIR)) {
+    fs.mkdirSync(RESULTS_DIR, { recursive: true });
+  }
+
+  const latestMdFile = path.join(RESULTS_DIR, `KERALA_ROLES_${dateKey}.md`);
+  const latestCsvFile = path.join(RESULTS_DIR, `kerala_roles_${dateKey}.csv`);
+
   console.log(`======================================================`);
   console.log(`Kerala Statewide QA Job Scanner & Web Discovery Runner`);
+  console.log(`Run Date (IST): ${dateKey}`);
   console.log(`Scope: Infopark, Technopark, Cyberpark, UL CyberPark + Standalone Web`);
-  console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4 Years 5 Months Experience`);
+  console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4y 5m Software QA (Junior/Vehicle Blocked)`);
   console.log(`Pacing Delay: ${INTER_CALL_DELAY_MS / 1000}s | JD Excerpt: ~${MAX_TEXT_CHARS} chars`);
-  console.log(`Outputs: ${path.basename(LATEST_MD_FILE)}, ${path.basename(LATEST_CSV_FILE)}, ${path.basename(ARCHIVE_CSV_FILE)}`);
+  console.log(`Daily Outputs: results/KERALA_ROLES_${dateKey}.md, results/kerala_roles_${dateKey}.csv`);
+  console.log(`Persistent Files: kerala_jobs_archive.csv, kerala_seen_jobs.json`);
   console.log(`======================================================\n`);
 
   const runErrors = [];
@@ -980,7 +1034,6 @@ async function runKeralaScan() {
   const combinedCurrentJobs = [...phase1Jobs, ...phase2Jobs];
   console.log(`Total confirmed openings from Phase 1 + Phase 2: ${combinedCurrentJobs.length}`);
 
-  // Deduplicate within the current run
   const dedupedCurrentJobs = [];
   const currentRunFingerprints = new Set();
 
@@ -1033,7 +1086,6 @@ async function runKeralaScan() {
       console.log(`  [Delta Filter] 🆕 BRAND NEW ROLE: ${job.companyName} - ${job.jobTitle} (${job.location})`);
       brandNewJobs.push(job);
 
-      // Record fingerprint into seen list
       seenFingerprints.add(urlKey);
       seenFingerprints.add(titleKey);
       seenJobs.push({
@@ -1052,15 +1104,15 @@ async function runKeralaScan() {
   console.log(`\nBrand-new roles discovered this run: ${brandNewJobs.length}`);
 
   // =========================================================================
-  // WRITE OUTPUTS
+  // WRITE DATE-STAMPED OUTPUTS IN results/
   // =========================================================================
 
-  // 1. Write KERALA_LATEST_ROLES.md (Run summary, new openings only, and errors)
+  // 1. Write results/KERALA_ROLES_<YYYY-MM-DD>.md
   const mdContent = generateLatestMarkdownReport(brandNewJobs, totalParkCompanies, uniqueWebCandidatesCount, runErrors);
-  fs.writeFileSync(LATEST_MD_FILE, mdContent, 'utf8');
-  console.log(`Saved latest Markdown report to: ${LATEST_MD_FILE}`);
+  fs.writeFileSync(latestMdFile, mdContent, 'utf8');
+  console.log(`Saved daily Markdown report to: ${latestMdFile}`);
 
-  // 2. Write kerala_latest_qa_jobs.csv (ONLY brand-new roles)
+  // 2. Write results/kerala_roles_<YYYY-MM-DD>.csv
   const latestCsvHeader = 'Company Name,Job Title,Location,Experience,Direct Job Link\n';
   const latestCsvRows = brandNewJobs.map(job => [
     escapeCsv(job.companyName),
@@ -1070,10 +1122,10 @@ async function runKeralaScan() {
     escapeCsv(job.directJobLink)
   ].join(',')).join('\n') + (brandNewJobs.length > 0 ? '\n' : '');
 
-  fs.writeFileSync(LATEST_CSV_FILE, latestCsvHeader + latestCsvRows, 'utf8');
-  console.log(`Saved latest CSV results to: ${LATEST_CSV_FILE} (${brandNewJobs.length} rows)`);
+  fs.writeFileSync(latestCsvFile, latestCsvHeader + latestCsvRows, 'utf8');
+  console.log(`Saved daily CSV results to: ${latestCsvFile} (${brandNewJobs.length} rows)`);
 
-  // 3. Append to kerala_jobs_archive.csv
+  // 3. Append to root kerala_jobs_archive.csv
   const archiveExists = fs.existsSync(ARCHIVE_CSV_FILE);
   if (!archiveExists) {
     const archiveHeader = 'Company Name,Job Title,Location,Experience,Direct Job Link,First Seen\n';
@@ -1096,7 +1148,7 @@ async function runKeralaScan() {
     console.log(`No new roles to append to archive: ${ARCHIVE_CSV_FILE}`);
   }
 
-  // 4. Update kerala_seen_jobs.json
+  // 4. Update root kerala_seen_jobs.json
   fs.writeFileSync(SEEN_JOBS_FILE, JSON.stringify(seenJobs, null, 2), 'utf8');
   console.log(`Updated seen jobs repository: ${SEEN_JOBS_FILE} (${seenJobs.length} tracked jobs)`);
 
@@ -1120,6 +1172,8 @@ module.exports = {
   normalizeJobUrl,
   computeFingerprints,
   isExperienceMatch,
+  isBlockedJobTitle,
   extractRelevantJdText,
-  formatErrorsMarkdown
+  formatErrorsMarkdown,
+  getIstDateKey
 };

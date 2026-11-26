@@ -7,11 +7,11 @@
 [![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-purple.svg?logo=github-actions)](https://github.com/features/actions)
 [![License: ISC](https://img.shields.io/badge/License-ISC-yellow.svg)](LICENSE)
 
-An intelligent, autonomous state-wise job hunting engine designed to discover, verify, track, and delta-filter **Mid-to-Senior QA / SDET (3–6+ years)** job vacancies across Kerala, India.
+An intelligent, autonomous state-wise job hunting engine designed to discover, verify, track, and delta-filter **Mid-to-Senior Software QA / SDET (3–6+ years)** job vacancies across Kerala, India.
 
 It unifies **all 4 major Kerala IT Parks** (Infopark Kochi, Technopark Trivandrum, Cyberpark Kozhikode, and UL CyberPark) covering **980+ IT companies**, combined with **Tavily-powered statewide web discovery** for standalone offices across Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode (Calicut), and remote Kerala/India.
 
-Powered by **Playwright headless browsers**, **Groq Multi-Model Fallback** (`openai/gpt-oss-120b` -> `qwen/qwen3.8-27b` -> `openai/gpt-oss-20b`), and a **delta-filtering engine** (`kerala_seen_jobs.json`) so only brand-new openings appear in daily reports.
+Powered by **Playwright headless browsers**, **Groq Multi-Model Fallback** (`openai/gpt-oss-120b` -> `qwen/qwen3.8-27b` -> `openai/gpt-oss-20b`) with `reasoning_effort: "low"` and `max_tokens: 1000`, strict JavaScript post-filters blocking junior and non-software automation roles, and a **delta-filtering engine** (`kerala_seen_jobs.json`) outputting daily date-stamped results in `results/`.
 
 ---
 
@@ -20,7 +20,7 @@ Powered by **Playwright headless browsers**, **Groq Multi-Model Fallback** (`ope
 ```mermaid
 flowchart TD
     subgraph CI["GitHub Actions Workflow (kerala-scan.yml)"]
-        CronDaily["Daily Cron (07:00 IST / 01:30 UTC) & workflow_dispatch"]
+        CronDaily["Daily Cron (09:00 IST / 03:30 UTC) & workflow_dispatch"]
     end
 
     subgraph Phase1["Phase 1: IT Park Scanner (Playwright + Groq)"]
@@ -39,11 +39,11 @@ flowchart TD
 
     subgraph AI["Groq Multi-Model Resilience Engine (groqHelper.js)"]
         PacingDelay["4-Second Sequential Queue Delay"]
-        Model1["Primary: openai/gpt-oss-120b"]
+        Model1["Primary: openai/gpt-oss-120b (reasoning_effort: low)"]
         Model2["Fallback 1: qwen/qwen3.8-27b"]
-        Model3["Fallback 2: openai/gpt-oss-20b"]
+        Model3["Fallback 2: openai/gpt-oss-20b (reasoning_effort: low)"]
         AutoRetry["429 Auto-Backoff & Retry Loop (Parsed Retry-After)"]
-        StrictFilter["Strict JS Experience Match (Min <= 4 Yrs, Excludes 5+ & 0-2)"]
+        StrictFilter["Strict Software QA Filter (Blocks Junior & Non-Software Roles)"]
     end
 
     subgraph Delta["Deduplication & Delta Engine"]
@@ -53,11 +53,11 @@ flowchart TD
         NewRole["Brand-New Opening Detected!"]
     end
 
-    subgraph Artifacts["Output Reports & Historical Archive"]
-        LatestMD["KERALA_LATEST_ROLES.md (Brand-New Roles & Run Summary)"]
-        LatestCSV["kerala_latest_qa_jobs.csv (Brand-New Roles Only)"]
-        ArchiveCSV["kerala_jobs_archive.csv (Full Historical Archive)"]
-        SeenDB["kerala_seen_jobs.json (Tracked Fingerprints)"]
+    subgraph Artifacts["Daily Dated Results & Persistent Archive"]
+        LatestMD["results/KERALA_ROLES_YYYY-MM-DD.md"]
+        LatestCSV["results/kerala_roles_YYYY-MM-DD.csv"]
+        ArchiveCSV["kerala_jobs_archive.csv (Root Historical Archive)"]
+        SeenDB["kerala_seen_jobs.json (Persistent Seen Jobs Database)"]
         GitPush["3-Attempt Push Retry Loop (git pull --rebase && git push)"]
     end
 
@@ -75,9 +75,9 @@ flowchart TD
     DedupWeb --> PacingDelay
 
     PacingDelay --> Model1
-    Model1 -- "429 Rate Limit" --> Model2
-    Model2 -- "429 Rate Limit" --> Model3
-    Model3 -- "All 429" --> AutoRetry
+    Model1 -- "429 Rate Limit / Error" --> Model2
+    Model2 -- "429 Rate Limit / Error" --> Model3
+    Model3 -- "All Rate-Limited" --> AutoRetry
     AutoRetry --> Model1
 
     Model1 --> StrictFilter
@@ -105,11 +105,10 @@ flowchart TD
 
 ## 📊 Live Verified QA Openings Dashboard
 
-> **Target Profile:** 4 Years 5 Months Relevant Experience (Targeting Mid/Senior QA & SDET)  
-> **Latest Openings Report:** [View KERALA_LATEST_ROLES.md](KERALA_LATEST_ROLES.md)  
-> **Latest Openings CSV:** [View kerala_latest_qa_jobs.csv](kerala_latest_qa_jobs.csv)  
+> **Target Profile:** 4 Years 5 Months Relevant Experience (Targeting Mid/Senior Software QA & SDET)  
+> **Daily Reports Directory:** [Browse results/](results/)  
 > **Historical Archive CSV:** [View kerala_jobs_archive.csv](kerala_jobs_archive.csv)  
-> **AI Verification Engine:** Groq Multi-Model Engine (`openai/gpt-oss-120b` / `qwen/qwen3.8-27b` / `openai/gpt-oss-20b`)
+> **AI Verification Engine:** Groq Multi-Model Engine (`openai/gpt-oss-120b` / `qwen/qwen3.8-27b` / `openai/gpt-oss-20b`) with `reasoning_effort: "low"` and 1,000 token completion budget
 
 ---
 
@@ -117,16 +116,16 @@ flowchart TD
 
 - **Unified State-Wise Directory (4 Parks)**:
   Merges **Infopark** (409 companies), **Technopark** (499 companies), **Cyberpark Kozhikode** (76 companies), and **UL CyberPark** (47 companies) into `kerala_companies.json` (980+ unique companies), deduplicated by domain so multi-park employers (e.g. QBurst, Gritstone Technologies, Experion, Tata Elxsi) are only evaluated once.
-- **Sequential Multi-Phase Pipeline**:
-  Executes Phase 1 (Playwright 5-worker pool for park directories) and Phase 2 (Tavily search for non-park standalone IT offices) sequentially within a single process so they never compete for Groq's TPM rate limit.
+- **Strict Software QA & Anti-Junior Post-Filters**:
+  - Exclusively targets **Software QA, Quality Analyst, Software Tester, Test Engineer, SDET, and Software Test Automation** (web, mobile, API, game, ERP/PoS).
+  - Explicitly rejects hardware, mechanical, vehicle, automotive, industrial, PLC, robotics, or manufacturing automation roles.
+  - Automatically drops any role with titles containing: `junior`, `jr.`, `jr `, `intern`, `trainee`, `fresher`, `entry level`, `entry-level`, `graduate`, `vehicle`, `automotive`, `mechanical`, `plc`, `scada`, `industrial automation`, `hardware test`, or `embedded`.
+- **Groq Token Optimization & Reasoning Mode**:
+  `max_tokens` / `max_completion_tokens` set to `1000` preventing JSON truncation errors (`json_validate_failed`), and `reasoning_effort: "low"` enabled for OpenAI OSS reasoning models to avoid internal reasoning token exhaustion.
+- **Daily Date-Stamped Reports in `results/`**:
+  Brand-new openings are archived per run into `results/KERALA_ROLES_<YYYY-MM-DD>.md` and `results/kerala_roles_<YYYY-MM-DD>.csv` (IST date key), while `kerala_seen_jobs.json` and `kerala_jobs_archive.csv` persist in the repository root.
 - **Delta-Filtering & Seen-Job Memory (`kerala_seen_jobs.json`)**:
-  Generates robust URL and title fingerprints for every verified vacancy. If an opening was already found in earlier runs, it is filtered out so **`KERALA_LATEST_ROLES.md` and `kerala_latest_qa_jobs.csv` contain ONLY brand-new openings**.
-- **Permanent Historical Archive (`kerala_jobs_archive.csv`)**:
-  Brand-new roles are automatically appended to the permanent historical archive with first-seen timestamps.
-- **Groq Multi-Model Fallback & 429 Backoff**:
-  Cascades through 3 free Groq models (`openai/gpt-oss-120b` -> `qwen/qwen3.8-27b` -> `openai/gpt-oss-20b`), each with its own separate 8,000 TPM bucket. Dynamically parses the `retry-after` header if all models are temporarily busy.
-- **Strict Post-AI Experience Filtering (4y 5m Match)**:
-  Extracts exact `experienceText`, `minYears`, and `maxYears`. In JavaScript, strictly excludes roles requiring `>= 5` minimum years or `<= 2` maximum years, retaining 4-7, 2-8, 3-5, 3+, 4+, and unstated roles while discarding freshers, interns, and lead/managerial positions exceeding the candidate profile.
+  Generates robust URL and title fingerprints for every verified vacancy so only genuinely new roles are reported each day.
 - **Run Summary & Error Transparency**:
   Reports include a live IST timestamp, execution status, and a deduplicated `## Errors & Warnings` table for complete visibility into any network or scraping issues.
 
@@ -140,7 +139,7 @@ flowchart TD
 | **Browser Automation** | Playwright Chromium | Headless browser management, DOM evaluation, iframe traversal |
 | **Web Discovery** | Tavily Search API | Targeted web & direct ATS search across Kochi, Trivandrum & Kozhikode |
 | **AI Verification** | Groq Multi-Model Cascade via `groq-sdk` | `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b` |
-| **Orchestration** | GitHub Actions | Daily cron workflow (`kerala-scan.yml`) with concurrency-safe git push |
+| **Orchestration** | GitHub Actions | Daily cron workflow (`kerala-scan.yml`) at 9:00 AM IST |
 | **Data & Tracking** | JSON, CSV, Markdown | Delta tracking, historical archive, and human-readable dashboards |
 
 ---
@@ -151,17 +150,18 @@ flowchart TD
 infopark-qa-scanner/
 ├── .github/
 │   └── workflows/
-│       └── kerala-scan.yml            # Unified daily scan & discovery workflow (07:00 IST)
+│       └── kerala-scan.yml            # Unified daily scan & discovery workflow (09:00 IST)
 ├── buildKeralaCompanies.js            # Scrapes Cyberpark & UL Cyberpark, merges 4 parks
 ├── runKeralaScan.js                   # Unified runner: Phase 1 (Parks) + Phase 2 (Web) + Delta
-├── groqHelper.js                      # Multi-model fallback, rate limiting & 429 auto-retry
+├── groqHelper.js                      # Multi-model fallback, 1000 max tokens & reasoning_effort
 ├── kerala_companies.json              # Unified directory of 980+ companies across 4 parks
-├── infopark_companies.json            # Infopark company directory
-├── technopark_companies.json          # Technopark company directory
-├── kerala_seen_jobs.json              # Delta database tracking previously seen openings
-├── KERALA_LATEST_ROLES.md             # Output: Markdown dashboard of brand-new roles
-├── kerala_latest_qa_jobs.csv          # Output: CSV of brand-new roles from the latest run
-├── kerala_jobs_archive.csv            # Output: Permanent historical archive of all roles
+├── infopark_companies.json            # Cached Infopark directory
+├── technopark_companies.json          # Cached Technopark directory
+├── kerala_seen_jobs.json              # Persistent delta database tracking seen openings
+├── kerala_jobs_archive.csv            # Persistent historical archive of all discovered roles
+├── results/                           # Daily dated scan reports
+│   ├── KERALA_ROLES_YYYY-MM-DD.md     # Daily Markdown dashboard with Run Summary
+│   └── kerala_roles_YYYY-MM-DD.csv    # Daily CSV of brand-new roles
 ├── package.json                       # Dependencies and project metadata
 └── README.md                          # Project documentation
 ```
@@ -217,7 +217,7 @@ node runKeralaScan.js
 ### Refreshing Company Listings
 To re-scrape Cyberpark & UL CyberPark and re-merge all 4 parks into `kerala_companies.json`:
 ```bash
-node buildKeralaCompanies.js
+npm run build-companies
 ```
 
 ---
@@ -232,7 +232,7 @@ To enable automated daily scans in your GitHub repository:
 4. Add:
    - `GROQ_API_KEY`: Your Groq API key
    - `TAVILY_API_KEY`: Your Tavily Search API key
-5. In the **Actions** tab of your repository, the **Kerala QA Job Scanner** workflow runs automatically daily at 7:00 AM IST (`cron: '30 1 * * *'`) and can also be triggered manually via **workflow_dispatch**.
+5. In the **Actions** tab of your repository, the **Kerala QA Job Scanner** workflow runs automatically daily at 9:00 AM IST (`cron: '30 3 * * *'`) and can also be triggered manually via **workflow_dispatch**.
 
 ---
 
