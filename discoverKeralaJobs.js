@@ -8,6 +8,7 @@ const REPORT_FILE = path.join(__dirname, 'KERALA_DISCOVERED_ROLES.md');
 const TAVILY_API_URL = 'https://api.tavily.com/search';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between Groq calls (to stay within free-tier TPM limit)
+const MAX_JD_CHARS = 4500;       // Up to 4,500 characters prioritized for experience & qualifications
 
 // Excluded job boards and aggregators
 const EXCLUDE_DOMAINS = [
@@ -72,7 +73,133 @@ function escapeMd(str) {
 }
 
 /**
- * Calls Tavily Search API with the given query.
+ * Quick fetch with an 8-second timeout to get page text if Tavily raw_content is empty.
+ */
+async function fetchPageTextWithTimeout(url, timeoutMs = 8000) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+      }
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) return '';
+    const html = await res.text();
+
+    return html
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+      .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  } catch (err) {
+    return '';
+  }
+}
+
+/**
+ * Extracts up to maxChars prioritizing sections containing words like
+ * "experience", "years", "yrs", "requirements", "qualifications", and "skills".
+ */
+function extractRelevantJdText(fullText, maxChars = MAX_JD_CHARS) {
+  if (!fullText || fullText.length <= maxChars) {
+    return fullText || '';
+  }
+
+  const lines = fullText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const priorityRegex = /\b(experience|years?|yrs?|requirements?|qualifications?|skills?|responsibilities|eligibility|qa|test|tester|testing|sdet|automation)\b/i;
+
+  const selectedIndices = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    if (priorityRegex.test(lines[i])) {
+      if (i > 0) selectedIndices.add(i - 1);
+      selectedIndices.add(i);
+      if (i < lines.length - 1) selectedIndices.add(i + 1);
+    }
+  }
+
+  const prioritizedLines = [];
+  let currentLen = 0;
+  const sortedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
+  let lastIdx = -10;
+
+  for (const idx of sortedIndices) {
+    const line = lines[idx];
+    if (currentLen + line.length + 5 > maxChars) break;
+    if (lastIdx !== -10 && idx > lastIdx + 1) {
+      prioritizedLines.push('---');
+      currentLen += 4;
+    }
+    prioritizedLines.push(line);
+    currentLen += line.length + 1;
+    lastIdx = idx;
+  }
+
+  let result = prioritizedLines.join('\n');
+  if (result.length < 500) {
+    result = fullText.slice(0, maxChars);
+  }
+  return result.slice(0, maxChars);
+}
+
+/**
+ * Strict JavaScript Experience Filter for a candidate with 4 years and 5 months experience.
+ * - REJECT if title indicates intern, trainee, or fresher
+ * - REJECT if minYears !== null && minYears >= 5 (excludes 5+, 5-8, 6+, etc.)
+ * - REJECT if maxYears !== null && maxYears <= 2 (excludes fresher, intern, 0-2 years)
+ * - ACCEPT if minYears <= 4 && (maxYears === null || maxYears >= 4) (e.g. 4-7, 2-8, 3-5, 3+, 4+)
+ * - ACCEPT if both minYears and maxYears are null (unstated), unless title indicates intern/fresher
+ */
+function isExperienceMatch(job) {
+  const title = (job.jobTitle || '').toLowerCase();
+  if (/\b(intern|internship|trainee|fresher|entry\s*level)\b/i.test(title)) {
+    return false;
+  }
+
+  const min = (typeof job.minYears === 'number' && !isNaN(job.minYears)) ? job.minYears : null;
+  const max = (typeof job.maxYears === 'number' && !isNaN(job.maxYears)) ? job.maxYears : null;
+
+  // 1. REJECT if minYears >= 5
+  if (min !== null && min >= 5) {
+    return false;
+  }
+
+  // 2. REJECT if maxYears <= 2
+  if (max !== null && max <= 2) {
+    return false;
+  }
+
+  // 3. ACCEPT if minYears <= 4 and (maxYears === null || maxYears >= 4)
+  if (min !== null && min <= 4) {
+    if (max === null || max >= 4) {
+      return true;
+    }
+    // If max < 4 (e.g. 1-3 years), reject for a candidate with 4.4+ years
+    return false;
+  }
+
+  // 4. If minYears is unstated (null):
+  if (min === null) {
+    if (max === null) {
+      // Both unstated -> accept
+      return true;
+    }
+    // max specified without min (e.g. "Up to 5 years"): accept if max >= 4, else reject
+    return max >= 4;
+  }
+
+  return false;
+}
+
+/**
+ * Calls Tavily Search API with include_raw_content: "text".
  */
 async function searchTavily(apiKey, query, runErrors = []) {
   try {
@@ -88,6 +215,7 @@ async function searchTavily(apiKey, query, runErrors = []) {
         search_depth: 'basic',
         max_results: 15,
         days: 14,
+        include_raw_content: 'text',
         exclude_domains: EXCLUDE_DOMAINS
       })
     });
@@ -120,46 +248,65 @@ async function searchTavily(apiKey, query, runErrors = []) {
 
 /**
  * Uses Groq (openai/gpt-oss-120b) to verify whether a candidate search result
- * is a genuine, active Mid/Senior QA opening in Kerala.
+ * is a genuine, active QA opening in Kerala, extracting exact experienceText, minYears, and maxYears.
  */
 async function verifyCandidateWithGroq(groq, candidate, itemNum, total, runErrors = []) {
   await rateLimitGroq();
 
-  const prompt = `You are an expert technical recruiter analyzing web search results to identify genuine, currently active QA / Test Engineering job vacancies in Kerala, India (Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, or Remote Kerala/India).
+  // If raw_content is empty, do a quick 8s fetch
+  let fullContent = candidate.raw_content || '';
+  if (!fullContent || fullContent.length < 100) {
+    fullContent = await fetchPageTextWithTimeout(candidate.url, 8000);
+  }
+  if (!fullContent || fullContent.length < 50) {
+    fullContent = candidate.content || '';
+  }
+
+  const focusedJdText = extractRelevantJdText(fullContent, MAX_JD_CHARS);
+
+  const prompt = `You are an expert technical recruiter analyzing a job opening for QA / Test Engineering vacancies in Kerala, India (Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, or Remote Kerala/India).
 
 Candidate Profile:
-- Experienced QA / Software Test Engineer with 4 years and 4 months of relevant experience.
+- Experienced QA / Software Test Engineer with 4 years and 5 months of relevant experience.
 - Target roles: QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, Automation Engineer.
-- Experience criteria: Target mid-to-senior level (accept 3–6 years or unstated experience).
 
-STRICT RULES:
-1. Identify ONLY active, currently open job vacancies for QA/testing roles.
-2. STRICTLY IGNORE blog posts, articles, company software testing service pages, marketing pages, testimonials, course/training academy offerings, resumes, or expired/closed listings.
-3. STRICTLY EXCLUDE fresher, intern, trainee, junior, 0-2 years roles, or high-level 8+ years manager/director roles.
-4. Location must be Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kerala, or Remote (India/Kerala). Exclude roles based solely in other cities (like Bangalore, Chennai, Hyderabad, Pune, etc.) unless specifically remote.
-5. If valid, extract company name, job title, location, experience required, and the direct job link.
+CRITICAL INSTRUCTIONS:
+1. Verify if this page represents an ACTIVE, currently open job vacancy for a QA/testing role.
+2. STRICTLY IGNORE blog posts, articles, software testing services offered to clients, testimonials, course/training institutes, resumes, or expired/closed listings.
+3. Location must be Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kerala, or Remote (India/Kerala). Exclude roles based exclusively in other cities (like Bangalore, Chennai, Hyderabad, Pune, etc.) unless specifically remote.
+4. EXPERIENCE PARSING (VERY IMPORTANT):
+   - Scan the entire JD text carefully for any experience requirements before returning "Not specified".
+   - Look for terms like "3-5 years", "4+ yrs", "2 to 6 years of experience", "min 4 years", etc.
+   - Extract:
+     * experienceText: the exact text snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
+     * minYears: numeric lower bound (e.g. 4 for "4-7 years", 3 for "3+ yrs", 0 for "Fresher", or null if unstated)
+     * maxYears: numeric upper bound (e.g. 7 for "4-7 years", null for "3+ yrs", or null if unstated)
 
-Web Search Result to Analyze:
+Job Page Details:
 Title: ${candidate.title || ''}
 URL: ${candidate.url || ''}
-Content Snippet: ${candidate.content || ''}
+
+Job Description Content (~4,500 chars focused on requirements & qualifications):
+${focusedJdText}
 
 Respond ONLY with a valid JSON object in one of two formats:
 
-If a matching active mid/senior QA opening is verified:
+If this is a genuine QA opening:
 {
   "isMatch": true,
   "companyName": "Company Name",
   "jobTitle": "Exact Job Title",
   "location": "Kochi / Trivandrum / Kerala / Remote",
-  "experienceRequired": "e.g. 3-5 years, 4+ years, or Not stated",
+  "experienceText": "Exact text from JD or 'Not specified'",
+  "minYears": 4,
+  "maxYears": 7,
   "directJobUrl": "${candidate.url}"
 }
 
-If NOT an active mid/senior QA opening:
+If NOT an active QA opening:
 {
   "isMatch": false,
-  "reason": "Brief reason (e.g. blog post / training institute / fresher role / location outside Kerala)"
+  "reason": "Brief reason (e.g. blog post / training institute / wrong location / expired)"
 }`;
 
   try {
@@ -194,14 +341,24 @@ If NOT an active mid/senior QA opening:
     }
 
     if (parsed.isMatch && parsed.jobTitle) {
-      console.log(`[${itemNum}/${total}] 🎯 GROQ CONFIRMED: ${parsed.companyName || 'Unknown'} - ${parsed.jobTitle} (${parsed.location || 'Kerala'})`);
-      return {
+      // JavaScript strict experience filter for 4 years 5 months
+      const candidateJob = {
         companyName: parsed.companyName || 'Unknown',
         jobTitle: parsed.jobTitle,
         location: parsed.location || 'Kerala',
-        experienceRequired: parsed.experienceRequired || 'Not stated',
+        experienceText: parsed.experienceText || 'Not specified',
+        minYears: typeof parsed.minYears === 'number' ? parsed.minYears : null,
+        maxYears: typeof parsed.maxYears === 'number' ? parsed.maxYears : null,
         directJobUrl: parsed.directJobUrl || candidate.url
       };
+
+      if (isExperienceMatch(candidateJob)) {
+        console.log(`[${itemNum}/${total}] 🎯 ACCEPTED (4y 5m match): ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experienceText}, min: ${candidateJob.minYears}, max: ${candidateJob.maxYears})`);
+        return candidateJob;
+      } else {
+        console.log(`[${itemNum}/${total}] ⚪ Filtered out by experience: ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experienceText}, min: ${candidateJob.minYears}, max: ${candidateJob.maxYears})`);
+        return null;
+      }
     } else {
       console.log(`[${itemNum}/${total}] ⚪ Groq rejected: ${candidate.title?.slice(0, 50)}... (${parsed.reason || 'No match'})`);
       return null;
@@ -290,20 +447,20 @@ function generateMarkdownReport(verifiedOpenings, totalCandidates, runErrors = [
   md += `- **Status:** ${statusStr}\n`;
   md += `- **Total Evaluated:** ${totalCandidates} candidate URLs\n`;
   md += `- **Confirmed Openings:** ${verifiedOpenings.length}\n`;
-  md += `- **Search Engine:** Tavily Search API (Direct web & ATS index)\n`;
-  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `- **Search Engine:** Tavily Search API (Direct web & ATS index, raw content enabled)\n`;
+  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Strict filter for 4y 5m experience)\n\n`;
   md += `---\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
 
   if (verifiedOpenings.length === 0) {
-    md += `*No active mid/senior QA roles detected in this discovery run.*\n\n`;
+    md += `*No active QA roles matching 4y 5m experience detected in this discovery run.*\n\n`;
   } else {
     md += `| # | Company Name | Job Title | Location | Experience | Direct Job Link |\n`;
     md += `|---|---|---|---|---|---|\n`;
     verifiedOpenings.forEach((job, idx) => {
       const linkText = job.directJobUrl.startsWith('http') ? `[Apply / View Role](${job.directJobUrl})` : escapeMd(job.directJobUrl);
-      md += `| ${idx + 1} | **${escapeMd(job.companyName)}** | ${escapeMd(job.jobTitle)} | ${escapeMd(job.location)} | ${escapeMd(job.experienceRequired)} | ${linkText} |\n`;
+      md += `| ${idx + 1} | **${escapeMd(job.companyName)}** | ${escapeMd(job.jobTitle)} | ${escapeMd(job.location)} | ${escapeMd(job.experienceText || 'Not specified')} | ${linkText} |\n`;
     });
     md += `\n`;
   }
@@ -322,7 +479,7 @@ async function runKeralaJobDiscovery() {
   console.log('======================================================');
   console.log('Kerala QA Job Web Discovery Engine (Tavily + Groq)');
   console.log('Scope: Kochi & Trivandrum Non-Park / Standalone IT Offices');
-  console.log(`AI Model: ${GROQ_MODEL} (Groq)`);
+  console.log(`AI Model: ${GROQ_MODEL} (Groq) | Filter: 4 Years 5 Months Experience`);
   console.log('======================================================\n');
 
   const runErrors = [];
@@ -366,7 +523,8 @@ async function runKeralaJobDiscovery() {
         candidateUrlMap.set(cleanUrl, {
           title: r.title || '',
           url: cleanUrl,
-          content: r.content || ''
+          content: r.content || '',
+          raw_content: r.raw_content || ''
         });
       }
     }
@@ -382,8 +540,8 @@ async function runKeralaJobDiscovery() {
     return [];
   }
 
-  // Step 2: Groq Verification with 3-second delay
-  console.log('Starting Groq AI verification for candidates...\n');
+  // Step 2: Groq Verification with 3-second delay and JD analysis
+  console.log('Starting Groq AI verification and strict experience filtering...\n');
   const verifiedOpenings = [];
 
   for (let i = 0; i < uniqueCandidates.length; i++) {
@@ -395,7 +553,7 @@ async function runKeralaJobDiscovery() {
   }
 
   console.log(`\n======================================================`);
-  console.log(`Verification Complete: Found ${verifiedOpenings.length} confirmed QA/SDET openings.`);
+  console.log(`Verification Complete: Found ${verifiedOpenings.length} confirmed QA/SDET openings matching 4y 5m experience.`);
   console.log(`Total runtime errors recorded: ${runErrors.length}`);
   console.log('======================================================\n');
 
@@ -405,7 +563,7 @@ async function runKeralaJobDiscovery() {
     escapeCsv(job.companyName),
     escapeCsv(job.jobTitle),
     escapeCsv(job.location),
-    escapeCsv(job.experienceRequired),
+    escapeCsv(job.experienceText || 'Not specified'),
     escapeCsv(job.directJobUrl)
   ].join(',')).join('\n') + (verifiedOpenings.length > 0 ? '\n' : '');
 
@@ -429,4 +587,11 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runKeralaJobDiscovery, SEARCH_QUERIES, EXCLUDE_DOMAINS, formatErrorsMarkdown };
+module.exports = {
+  runKeralaJobDiscovery,
+  SEARCH_QUERIES,
+  EXCLUDE_DOMAINS,
+  formatErrorsMarkdown,
+  isExperienceMatch,
+  extractRelevantJdText
+};

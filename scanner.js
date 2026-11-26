@@ -27,8 +27,8 @@ const COMPANY_HARD_TIMEOUT_MS = 30000;
 
 // Groq API Configuration
 const GROQ_MODEL = 'openai/gpt-oss-120b';
-const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between calls to stay under 8,000 TPM limit
-const MAX_TEXT_CHARS = 2000;      // Trim extracted text to max 2,000 characters around QA keywords
+const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between calls to stay under free-tier TPM limit
+const MAX_TEXT_CHARS = 4500;      // Increased to 4,500 characters prioritizing experience & qualifications
 const MAX_LINKS_COUNT = 25;       // Max 25 job-related clickable links
 
 // Known ATS and job board platforms
@@ -65,30 +65,97 @@ async function callGroqWithRateLimit(taskFn) {
 }
 
 /**
- * Trims text to maxChars centered around the first occurrence of QA keywords.
+ * Extracts up to maxChars prioritizing sections containing words like
+ * "experience", "years", "yrs", "requirements", "qualifications", and "skills".
  */
-function extractSnippetAroundQa(text, maxChars = MAX_TEXT_CHARS) {
-  if (!text || text.length <= maxChars) return text || '';
-
-  const match = text.match(QA_PREFILTER_REGEX);
-  if (!match || match.index === undefined) {
-    return text.slice(0, maxChars);
+function extractRelevantJdText(fullText, maxChars = MAX_TEXT_CHARS) {
+  if (!fullText || fullText.length <= maxChars) {
+    return fullText || '';
   }
 
-  const matchIdx = match.index;
-  const halfWindow = Math.floor(maxChars / 2);
-  let start = Math.max(0, matchIdx - halfWindow);
-  let end = start + maxChars;
+  const lines = fullText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const priorityRegex = /\b(experience|years?|yrs?|requirements?|qualifications?|skills?|responsibilities|eligibility|qa|test|tester|testing|sdet|automation)\b/i;
 
-  if (end > text.length) {
-    end = text.length;
-    start = Math.max(0, end - maxChars);
+  const selectedIndices = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    if (priorityRegex.test(lines[i])) {
+      if (i > 0) selectedIndices.add(i - 1);
+      selectedIndices.add(i);
+      if (i < lines.length - 1) selectedIndices.add(i + 1);
+    }
   }
 
-  let snippet = text.slice(start, end);
-  if (start > 0) snippet = '...' + snippet;
-  if (end < text.length) snippet = snippet + '...';
-  return snippet;
+  const prioritizedLines = [];
+  let currentLen = 0;
+  const sortedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
+  let lastIdx = -10;
+
+  for (const idx of sortedIndices) {
+    const line = lines[idx];
+    if (currentLen + line.length + 5 > maxChars) break;
+    if (lastIdx !== -10 && idx > lastIdx + 1) {
+      prioritizedLines.push('---');
+      currentLen += 4;
+    }
+    prioritizedLines.push(line);
+    currentLen += line.length + 1;
+    lastIdx = idx;
+  }
+
+  let result = prioritizedLines.join('\n');
+  if (result.length < 500) {
+    result = fullText.slice(0, maxChars);
+  }
+  return result.slice(0, maxChars);
+}
+
+/**
+ * Strict JavaScript Experience Filter for a candidate with 4 years and 5 months experience.
+ * - REJECT if title indicates intern, trainee, or fresher
+ * - REJECT if minYears !== null && minYears >= 5 (excludes 5+, 5-8, 6+, etc.)
+ * - REJECT if maxYears !== null && maxYears <= 2 (excludes fresher, intern, 0-2 years)
+ * - ACCEPT if minYears <= 4 && (maxYears === null || maxYears >= 4) (e.g. 4-7, 2-8, 3-5, 3+, 4+)
+ * - ACCEPT if both minYears and maxYears are null (unstated), unless title indicates intern/fresher
+ */
+function isExperienceMatch(job) {
+  const title = (job.jobTitle || '').toLowerCase();
+  if (/\b(intern|internship|trainee|fresher|entry\s*level)\b/i.test(title)) {
+    return false;
+  }
+
+  const min = (typeof job.minYears === 'number' && !isNaN(job.minYears)) ? job.minYears : null;
+  const max = (typeof job.maxYears === 'number' && !isNaN(job.maxYears)) ? job.maxYears : null;
+
+  // 1. REJECT if minYears >= 5
+  if (min !== null && min >= 5) {
+    return false;
+  }
+
+  // 2. REJECT if maxYears <= 2
+  if (max !== null && max <= 2) {
+    return false;
+  }
+
+  // 3. ACCEPT if minYears <= 4 and (maxYears === null || maxYears >= 4)
+  if (min !== null && min <= 4) {
+    if (max === null || max >= 4) {
+      return true;
+    }
+    // If max < 4 (e.g. 1-3 years), reject for a candidate with 4.4+ years
+    return false;
+  }
+
+  // 4. If minYears is unstated (null):
+  if (min === null) {
+    if (max === null) {
+      // Both unstated -> accept
+      return true;
+    }
+    // max specified without min (e.g. "Up to 5 years"): accept if max >= 4, else reject
+    return max >= 4;
+  }
+
+  return false;
 }
 
 /**
@@ -247,8 +314,8 @@ async function findCareersUrl(page, originUrl) {
 }
 
 /**
- * Calls Groq API (openai/gpt-oss-120b) to verify active QA job openings.
- * Enforces rate limiting, text trimming (<= 2000 chars), and max 25 links.
+ * Calls Groq API (openai/gpt-oss-120b) to verify active QA job openings,
+ * extracting exact experienceText, minYears, and maxYears.
  */
 async function verifyJobsWithGroq(companyName, careersUrl, text, links, runErrors = []) {
   const apiKey = process.env.GROQ_API_KEY;
@@ -265,19 +332,25 @@ async function verifyJobsWithGroq(companyName, careersUrl, text, links, runError
     .slice(0, MAX_LINKS_COUNT);
 
   const linksList = relevantLinks.map(l => `- [${l.text || 'Link'}](${l.href})`).join('\n');
-  const focusedText = extractSnippetAroundQa(text, MAX_TEXT_CHARS);
+  const focusedText = extractRelevantJdText(text, MAX_TEXT_CHARS);
 
   const prompt = `You are an expert technical recruiter analyzing a company's career page for QA / Test Engineering job vacancies.
 
 Candidate Profile:
-- Experienced QA / Software Test Engineer with 4 years and 4 months of relevant experience.
+- Experienced QA / Software Test Engineer with 4 years and 5 months of relevant experience.
 - Target roles: QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, Automation Engineer.
-- Experience criteria: Target mid-to-senior level (accept 3–6 years or unstated experience).
-- STRICT RULES:
-  1. Identify ONLY active, currently open job vacancies for QA/testing roles.
-  2. STRICTLY IGNORE company service descriptions, capabilities, software testing services offered to clients, testimonials, blog posts, or closed/expired roles.
-  3. STRICTLY EXCLUDE fresher, intern, internship, trainee, junior, 0-2 years roles, or high-level 8+ years manager/director roles.
-  4. For directJobUrl, find the exact clickable URL pointing to that specific job opening from the provided list of links. If the job is listed inline without its own URL, use "${careersUrl}".
+
+CRITICAL INSTRUCTIONS:
+1. Identify ONLY active, currently open job vacancies for QA/testing roles.
+2. STRICTLY IGNORE company service descriptions, capabilities, software testing services offered to clients, testimonials, blog posts, or closed/expired roles.
+3. For directJobUrl, find the exact clickable URL pointing to that specific job opening from the provided list of links. If the job is listed inline without its own URL, use "${careersUrl}".
+4. EXPERIENCE PARSING (VERY IMPORTANT):
+   - Scan the entire JD text carefully for any experience requirements before returning "Not specified".
+   - Look for terms like "3-5 years", "4+ yrs", "2 to 6 years of experience", "min 4 years", etc.
+   - Extract:
+     * experienceText: exact snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
+     * minYears: numeric lower bound (e.g. 4 for "4-7 years", 3 for "3+ yrs", 0 for "Fresher", or null if unstated)
+     * maxYears: numeric upper bound (e.g. 7 for "4-7 years", null for "3+ yrs", or null if unstated)
 
 Company: ${companyName}
 Career Page: ${careersUrl}
@@ -285,7 +358,7 @@ Career Page: ${careersUrl}
 Clickable Links on Career Page (Max 25):
 ${linksList || '(No separate job links detected)'}
 
-Career Page Text Excerpt (~2000 chars around QA keywords):
+Career Page Text Excerpt (~4,500 chars focused on requirements & qualifications):
 ${focusedText}
 
 Respond ONLY with a valid JSON object in this exact format:
@@ -293,13 +366,15 @@ Respond ONLY with a valid JSON object in this exact format:
   "matchingJobs": [
     {
       "jobTitle": "Exact Job Title",
-      "experienceRequired": "e.g. 3-5 years, 4+ years, or Not stated",
+      "experienceText": "Exact text from JD or 'Not specified'",
+      "minYears": 4,
+      "maxYears": 7,
       "directJobUrl": "Direct URL or career page URL"
     }
   ]
 }
 
-If no active mid/senior QA vacancies are found, return {"matchingJobs": []}.`;
+If no active QA vacancies are found, return {"matchingJobs": []}.`;
 
   try {
     return await callGroqWithRateLimit(async () => {
@@ -329,7 +404,28 @@ If no active mid/senior QA vacancies are found, return {"matchingJobs": []}.`;
         runErrors.push({ type: 'JSON Parse Error', target: companyName, message: msg });
         return [];
       }
-      return Array.isArray(parsed.matchingJobs) ? parsed.matchingJobs : [];
+
+      const rawJobs = Array.isArray(parsed.matchingJobs) ? parsed.matchingJobs : [];
+
+      // Enforce strict JavaScript experience filter for 4 years 5 months
+      const filteredJobs = [];
+      for (const job of rawJobs) {
+        const normalizedJob = {
+          jobTitle: job.jobTitle || 'QA Role',
+          experienceText: job.experienceText || 'Not specified',
+          minYears: typeof job.minYears === 'number' ? job.minYears : null,
+          maxYears: typeof job.maxYears === 'number' ? job.maxYears : null,
+          directJobUrl: job.directJobUrl || careersUrl
+        };
+
+        if (isExperienceMatch(normalizedJob)) {
+          filteredJobs.push(normalizedJob);
+        } else {
+          console.log(`  [Filter] ⚪ Excluded by experience filter: ${companyName} - ${normalizedJob.jobTitle} (${normalizedJob.experienceText}, min: ${normalizedJob.minYears}, max: ${normalizedJob.maxYears})`);
+        }
+      }
+
+      return filteredJobs;
     });
   } catch (err) {
     const errMsg = err.message ? err.message.split('\n')[0] : String(err);
@@ -343,8 +439,9 @@ If no active mid/senior QA vacancies are found, return {"matchingJobs": []}.`;
  * Scans a single company:
  * 1. Strict Career Page only: finds career page. If none, skips completely.
  * 2. Extracts text and links from career page and iframes.
- * 3. Pre-filters with regex: only calls Groq if QA/testing keywords appear.
- * 4. Groq verifies and extracts exact job vacancies, experience, and direct links.
+ * 3. If a direct QA job link exists and experience is not visible, navigates to read full JD text.
+ * 4. Pre-filters with regex: only calls Groq if QA/testing keywords appear.
+ * 5. Groq extracts roles + exact experience, then JS applies strict 4y 5m experience filter.
  */
 async function scanSingleCompany(context, comp, itemNum, total, workerId, runErrors = []) {
   if (!comp.url) {
@@ -386,6 +483,31 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId, runErr
     pageText = extracted.text;
     pageLinks = extracted.links;
 
+    // Step 4: Deeper JD Extraction:
+    // If experience is not clearly visible on the listing page and there is a direct QA job link, open it
+    const hasExplicitExperience = /\b\d+\s*(?:[-–to]+|\+)?\s*\d*\s*(?:years?|yrs?)\b/i.test(pageText);
+    if (!hasExplicitExperience && QA_PREFILTER_REGEX.test(pageText) && pageLinks.length > 0) {
+      const directQaLink = pageLinks.find(l =>
+        QA_PREFILTER_REGEX.test(l.text) &&
+        l.href !== careersUrl &&
+        !l.href.endsWith('#')
+      );
+
+      if (directQaLink && directQaLink.href) {
+        try {
+          console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🔎 Opening direct QA job page to read full JD: ${directQaLink.href}`);
+          await page.goto(directQaLink.href, { timeout: 8000, waitUntil: 'domcontentloaded' });
+          await page.waitForTimeout(1000);
+          const detailData = await extractPageTextAndLinks(page);
+          if (detailData.text && detailData.text.length > 50) {
+            pageText += '\n\n[Full Job Description from Direct Job Page]:\n' + detailData.text;
+          }
+        } catch (detailErr) {
+          // If direct job link fails or times out, proceed with existing pageText
+        }
+      }
+    }
+
   } catch (err) {
     // If navigation times out or fails, skip safely
     return [];
@@ -393,7 +515,7 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId, runErr
     try { await page.close(); } catch (e) {}
   }
 
-  // Step 4: Pre-filter: Check if career page mentions QA/testing
+  // Step 5: Pre-filter: Check if career page mentions QA/testing
   if (!QA_PREFILTER_REGEX.test(pageText)) {
     console.log(`[Worker ${workerId}] [${itemNum}/${total}] ⚪ No QA keywords on career page: ${comp.name}`);
     return [];
@@ -401,23 +523,23 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId, runErr
 
   console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Groq (${GROQ_MODEL}): ${comp.name}`);
 
-  // Step 5: Groq Verification
+  // Step 6: Groq Verification & JS Strict 4y 5m Experience Filter
   const confirmedJobs = await verifyJobsWithGroq(comp.name, careersUrl, pageText, pageLinks, runErrors);
 
   if (confirmedJobs.length > 0) {
-    console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🎯 GROQ CONFIRMED ${confirmedJobs.length} QA ROLE(S) for ${comp.name}:`);
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🎯 ACCEPTED ${confirmedJobs.length} QA ROLE(S) (4y 5m match) for ${comp.name}:`);
     for (const job of confirmedJobs) {
-      console.log(`     - ${job.jobTitle} (${job.experienceRequired}) -> ${job.directJobUrl}`);
+      console.log(`     - ${job.jobTitle} (${job.experienceText}) -> ${job.directJobUrl}`);
     }
   } else {
-    console.log(`[Worker ${workerId}] [${itemNum}/${total}] ❌ Groq rejected: No active mid/senior QA vacancies for ${comp.name}`);
+    console.log(`[Worker ${workerId}] [${itemNum}/${total}] ❌ No roles matched 4y 5m experience criteria for ${comp.name}`);
   }
 
   // Format into final records
   return confirmedJobs.map(job => ({
     companyName: comp.name,
     jobTitle: job.jobTitle,
-    experience: job.experienceRequired,
+    experience: job.experienceText || 'Not specified',
     directJobLink: job.directJobUrl
   }));
 }
@@ -532,13 +654,13 @@ function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompani
   md += `- **Status:** ${statusStr}\n`;
   md += `- **Total Checked:** ${totalCompaniesScanned} companies\n`;
   md += `- **Confirmed Openings:** ${confirmedOpenings.length}\n`;
-  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Strict filter for 4y 5m experience)\n\n`;
   md += `---\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
 
   if (confirmedOpenings.length === 0) {
-    md += `*No active mid/senior QA roles detected in this scan.*\n\n`;
+    md += `*No active QA roles matching 4y 5m experience detected in this scan.*\n\n`;
   } else {
     md += `| # | Company Name | Job Title | Experience | Direct Job Link |\n`;
     md += `|---|---|---|---|---|\n`;
@@ -613,8 +735,8 @@ async function runScanner(targetArg = null, customLimit = null) {
   console.log(`${targetConfig.title} QA Scanner - Groq AI Verified (Concurrency: ${CONCURRENCY})`);
   console.log(`Source File: ${path.basename(companiesFile)}`);
   console.log(`Scanning: ${total} companies (${limit ? 'Test run limit: ' + limit : 'Full list of ' + allCompanies.length})`);
-  console.log(`AI Model: ${GROQ_MODEL} (Groq) | Filter: Mid-Senior QA (3–6 yrs)`);
-  console.log(`Rate Limit: 3s delay between calls | Snippet: ~${MAX_TEXT_CHARS} chars`);
+  console.log(`AI Model: ${GROQ_MODEL} (Groq) | Filter: 4 Years 5 Months Experience`);
+  console.log(`Rate Limit: 3s delay between calls | JD Excerpt: ~${MAX_TEXT_CHARS} chars`);
   console.log(`CSV Output: ${path.basename(resultsFile)}`);
   console.log(`Markdown Output: ${path.basename(reportFile)}`);
   console.log(`======================================================\n`);
@@ -690,4 +812,12 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runScanner, verifyJobsWithGroq, TARGET_CONFIGS, resolveTargetConfig, extractSnippetAroundQa, formatErrorsMarkdown };
+module.exports = {
+  runScanner,
+  verifyJobsWithGroq,
+  TARGET_CONFIGS,
+  resolveTargetConfig,
+  extractRelevantJdText,
+  isExperienceMatch,
+  formatErrorsMarkdown
+};
