@@ -6,8 +6,8 @@ const CSV_FILE = path.join(__dirname, 'kerala_discovered_qa_jobs.csv');
 const REPORT_FILE = path.join(__dirname, 'KERALA_DISCOVERED_ROLES.md');
 
 const TAVILY_API_URL = 'https://api.tavily.com/search';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
-const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between Groq calls
+const GROQ_MODEL = 'openai/gpt-oss-120b';
+const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between Groq calls (to stay within free-tier TPM limit)
 
 // Excluded job boards and aggregators
 const EXCLUDE_DOMAINS = [
@@ -74,7 +74,7 @@ function escapeMd(str) {
 /**
  * Calls Tavily Search API with the given query.
  */
-async function searchTavily(apiKey, query) {
+async function searchTavily(apiKey, query, runErrors = []) {
   try {
     const response = await fetch(TAVILY_API_URL, {
       method: 'POST',
@@ -94,23 +94,35 @@ async function searchTavily(apiKey, query) {
 
     if (!response.ok) {
       const errText = await response.text();
-      console.error(`  [Tavily Error] HTTP ${response.status}: ${errText.slice(0, 200)}`);
+      const errMsg = `HTTP ${response.status}: ${errText.slice(0, 150)}`;
+      console.error(`  [Tavily Error] ${errMsg}`);
+      runErrors.push({
+        type: 'Tavily Search Error',
+        target: `Query: ${query.slice(0, 50)}...`,
+        message: errMsg
+      });
       return [];
     }
 
     const data = await response.json();
     return Array.isArray(data.results) ? data.results : [];
   } catch (err) {
-    console.error(`  [Tavily Fetch Error] Query "${query}":`, err.message);
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.error(`  [Tavily Fetch Error] Query "${query}":`, errMsg);
+    runErrors.push({
+      type: 'Tavily Fetch Error',
+      target: `Query: ${query.slice(0, 50)}...`,
+      message: errMsg
+    });
     return [];
   }
 }
 
 /**
- * Uses Groq (llama-3.3-70b-versatile) to verify whether a candidate search result
+ * Uses Groq (openai/gpt-oss-120b) to verify whether a candidate search result
  * is a genuine, active Mid/Senior QA opening in Kerala.
  */
-async function verifyCandidateWithGroq(groq, candidate, itemNum, total) {
+async function verifyCandidateWithGroq(groq, candidate, itemNum, total, runErrors = []) {
   await rateLimitGroq();
 
   const prompt = `You are an expert technical recruiter analyzing web search results to identify genuine, currently active QA / Test Engineering job vacancies in Kerala, India (Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, or Remote Kerala/India).
@@ -168,7 +180,18 @@ If NOT an active mid/senior QA opening:
     });
 
     const responseText = completion.choices[0]?.message?.content || '{}';
-    const parsed = JSON.parse(responseText);
+    let parsed;
+    try {
+      parsed = JSON.parse(responseText);
+    } catch (parseErr) {
+      const msg = `JSON parse failed: ${parseErr.message}`;
+      runErrors.push({
+        type: 'JSON Parse Error',
+        target: candidate.url || 'Candidate',
+        message: msg
+      });
+      return null;
+    }
 
     if (parsed.isMatch && parsed.jobTitle) {
       console.log(`[${itemNum}/${total}] 🎯 GROQ CONFIRMED: ${parsed.companyName || 'Unknown'} - ${parsed.jobTitle} (${parsed.location || 'Kerala'})`);
@@ -184,15 +207,74 @@ If NOT an active mid/senior QA opening:
       return null;
     }
   } catch (err) {
-    console.error(`[${itemNum}/${total}] ⚠️ Groq verification error for ${candidate.url}:`, err.message.split('\n')[0]);
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.error(`[${itemNum}/${total}] ⚠️ Groq verification error for ${candidate.url}:`, errMsg);
+    runErrors.push({
+      type: 'Groq API Error',
+      target: candidate.url || candidate.title || 'Candidate',
+      message: errMsg
+    });
     return null;
   }
 }
 
 /**
- * Generates clean KERALA_DISCOVERED_ROLES.md report.
+ * Formats deduplicated/grouped errors into a Markdown table.
  */
-function generateMarkdownReport(verifiedOpenings, totalCandidates) {
+function formatErrorsMarkdown(runErrors) {
+  if (!runErrors || runErrors.length === 0) {
+    return '';
+  }
+
+  const errorMap = new Map();
+
+  for (const err of runErrors) {
+    const type = err.type || 'Runtime Error';
+    const message = err.message || 'Unknown error occurred';
+    const target = err.target || 'General';
+    const key = `${type}:::${message}`;
+
+    if (!errorMap.has(key)) {
+      errorMap.set(key, {
+        type,
+        message,
+        targets: []
+      });
+    }
+
+    const entry = errorMap.get(key);
+    if (!entry.targets.includes(target)) {
+      entry.targets.push(target);
+    }
+  }
+
+  let md = `## ⚠️ Errors & Warnings\n\n`;
+  md += `| Error Type | Affected Target(s) | Occurrences | Error Message / Details |\n`;
+  md += `| :--- | :--- | :--- | :--- |\n`;
+
+  for (const entry of errorMap.values()) {
+    const occurrences = entry.targets.length;
+    let targetDisplay = '';
+    if (entry.targets.length === 1) {
+      targetDisplay = escapeMd(entry.targets[0]);
+    } else if (entry.targets.length <= 3) {
+      targetDisplay = entry.targets.map(t => escapeMd(t)).join(', ');
+    } else {
+      const sample = entry.targets.slice(0, 2).map(t => escapeMd(t)).join(', ');
+      targetDisplay = `${sample} *(and ${entry.targets.length - 2} others)*`;
+    }
+
+    md += `| **${escapeMd(entry.type)}** | ${targetDisplay} | ${occurrences} | \`${escapeMd(entry.message)}\` |\n`;
+  }
+  md += `\n`;
+
+  return md;
+}
+
+/**
+ * Generates clean KERALA_DISCOVERED_ROLES.md report with Run Summary and Errors section.
+ */
+function generateMarkdownReport(verifiedOpenings, totalCandidates, runErrors = []) {
   const now = new Date();
   const istDateString = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'full',
@@ -200,13 +282,17 @@ function generateMarkdownReport(verifiedOpenings, totalCandidates) {
     timeZone: 'Asia/Kolkata'
   }).format(now);
 
+  const statusStr = runErrors.length === 0 ? 'Success' : `Completed with ${runErrors.length} Error(s)`;
+
   let md = `# Kerala Web Discovery - Confirmed QA / SDET Openings\n\n`;
-  md += `> **Scope:** Independent IT Offices, SmartCity, Kazhakuttam & Standalone Companies (Kochi & Trivandrum)  \n`;
-  md += `> **Last Scan:** ${istDateString}  \n`;
-  md += `> **Search Engine:** Tavily Search API (Direct web & ATS index)  \n`;
-  md += `> **Unique Candidates Evaluated:** ${totalCandidates}  \n`;
-  md += `> **Confirmed Active QA Openings:** ${verifiedOpenings.length}  \n`;
-  md += `> **AI Verification:** Powered by Groq (${GROQ_MODEL}) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `### 📋 Run Summary\n`;
+  md += `- **Last Run:** ${istDateString}\n`;
+  md += `- **Status:** ${statusStr}\n`;
+  md += `- **Total Evaluated:** ${totalCandidates} candidate URLs\n`;
+  md += `- **Confirmed Openings:** ${verifiedOpenings.length}\n`;
+  md += `- **Search Engine:** Tavily Search API (Direct web & ATS index)\n`;
+  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `---\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
 
@@ -222,6 +308,11 @@ function generateMarkdownReport(verifiedOpenings, totalCandidates) {
     md += `\n`;
   }
 
+  // Include errors & warnings section if any occurred
+  if (runErrors.length > 0) {
+    md += formatErrorsMarkdown(runErrors);
+  }
+
   md += `---\n*Report generated automatically by [infopark-qa-scanner](file:///d:/Project/infopark-qa-scanner). Discovers roles outside Infopark & Technopark directories.*\n`;
 
   return md;
@@ -234,16 +325,26 @@ async function runKeralaJobDiscovery() {
   console.log(`AI Model: ${GROQ_MODEL} (Groq)`);
   console.log('======================================================\n');
 
+  const runErrors = [];
+
   const tavilyApiKey = process.env.TAVILY_API_KEY;
   if (!tavilyApiKey) {
-    console.error('⚠️ TAVILY_API_KEY environment variable not set. Aborting web discovery.');
-    process.exit(1);
+    const msg = 'TAVILY_API_KEY environment variable not set.';
+    console.error(`⚠️ ${msg} Aborting web discovery.`);
+    runErrors.push({ type: 'Configuration Error', target: 'Environment', message: msg });
+    fs.writeFileSync(CSV_FILE, 'Company Name,Job Title,Location,Experience,Direct Job Link\n', 'utf8');
+    fs.writeFileSync(REPORT_FILE, generateMarkdownReport([], 0, runErrors), 'utf8');
+    return [];
   }
 
   const groqApiKey = process.env.GROQ_API_KEY;
   if (!groqApiKey) {
-    console.error('⚠️ GROQ_API_KEY environment variable not set. Aborting AI verification.');
-    process.exit(1);
+    const msg = 'GROQ_API_KEY environment variable not set.';
+    console.error(`⚠️ ${msg} Aborting AI verification.`);
+    runErrors.push({ type: 'Configuration Error', target: 'Environment', message: msg });
+    fs.writeFileSync(CSV_FILE, 'Company Name,Job Title,Location,Experience,Direct Job Link\n', 'utf8');
+    fs.writeFileSync(REPORT_FILE, generateMarkdownReport([], 0, runErrors), 'utf8');
+    return [];
   }
 
   const groq = new Groq({ apiKey: groqApiKey });
@@ -255,7 +356,7 @@ async function runKeralaJobDiscovery() {
   for (let i = 0; i < SEARCH_QUERIES.length; i++) {
     const q = SEARCH_QUERIES[i];
     console.log(`[Query ${i + 1}/${SEARCH_QUERIES.length}] Searching: ${q}`);
-    const results = await searchTavily(tavilyApiKey, q);
+    const results = await searchTavily(tavilyApiKey, q, runErrors);
     console.log(`  -> Retrieved ${results.length} raw results.`);
 
     for (const r of results) {
@@ -277,7 +378,7 @@ async function runKeralaJobDiscovery() {
   if (uniqueCandidates.length === 0) {
     console.log('No candidates returned from search queries.');
     fs.writeFileSync(CSV_FILE, 'Company Name,Job Title,Location,Experience,Direct Job Link\n', 'utf8');
-    fs.writeFileSync(REPORT_FILE, generateMarkdownReport([], 0), 'utf8');
+    fs.writeFileSync(REPORT_FILE, generateMarkdownReport([], 0, runErrors), 'utf8');
     return [];
   }
 
@@ -287,7 +388,7 @@ async function runKeralaJobDiscovery() {
 
   for (let i = 0; i < uniqueCandidates.length; i++) {
     const candidate = uniqueCandidates[i];
-    const verifiedJob = await verifyCandidateWithGroq(groq, candidate, i + 1, uniqueCandidates.length);
+    const verifiedJob = await verifyCandidateWithGroq(groq, candidate, i + 1, uniqueCandidates.length, runErrors);
     if (verifiedJob) {
       verifiedOpenings.push(verifiedJob);
     }
@@ -295,9 +396,10 @@ async function runKeralaJobDiscovery() {
 
   console.log(`\n======================================================`);
   console.log(`Verification Complete: Found ${verifiedOpenings.length} confirmed QA/SDET openings.`);
+  console.log(`Total runtime errors recorded: ${runErrors.length}`);
   console.log('======================================================\n');
 
-  // Step 3: Write CSV
+  // Step 3: Write CSV (clean, only confirmed openings)
   const csvHeader = 'Company Name,Job Title,Location,Experience,Direct Job Link\n';
   const csvRows = verifiedOpenings.map(job => [
     escapeCsv(job.companyName),
@@ -310,8 +412,8 @@ async function runKeralaJobDiscovery() {
   fs.writeFileSync(CSV_FILE, csvHeader + csvRows, 'utf8');
   console.log(`Saved results to: ${CSV_FILE} (${verifiedOpenings.length} openings)`);
 
-  // Step 4: Write Markdown Report
-  const mdReport = generateMarkdownReport(verifiedOpenings, uniqueCandidates.length);
+  // Step 4: Write Markdown Report (with Run Summary and Errors section)
+  const mdReport = generateMarkdownReport(verifiedOpenings, uniqueCandidates.length, runErrors);
   fs.writeFileSync(REPORT_FILE, mdReport, 'utf8');
   console.log(`Saved report to: ${REPORT_FILE}`);
 
@@ -327,4 +429,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runKeralaJobDiscovery, SEARCH_QUERIES, EXCLUDE_DOMAINS };
+module.exports = { runKeralaJobDiscovery, SEARCH_QUERIES, EXCLUDE_DOMAINS, formatErrorsMarkdown };

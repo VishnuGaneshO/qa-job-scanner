@@ -26,8 +26,8 @@ const TIMEOUT_MS = 15000;
 const COMPANY_HARD_TIMEOUT_MS = 30000;
 
 // Groq API Configuration
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
-const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between calls to stay under 12,000 TPM limit
+const GROQ_MODEL = 'openai/gpt-oss-120b';
+const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between calls to stay under 8,000 TPM limit
 const MAX_TEXT_CHARS = 2000;      // Trim extracted text to max 2,000 characters around QA keywords
 const MAX_LINKS_COUNT = 25;       // Max 25 job-related clickable links
 
@@ -247,13 +247,15 @@ async function findCareersUrl(page, originUrl) {
 }
 
 /**
- * Calls Groq API (llama-3.3-70b-versatile) to verify active QA job openings.
+ * Calls Groq API (openai/gpt-oss-120b) to verify active QA job openings.
  * Enforces rate limiting, text trimming (<= 2000 chars), and max 25 links.
  */
-async function verifyJobsWithGroq(companyName, careersUrl, text, links) {
+async function verifyJobsWithGroq(companyName, careersUrl, text, links, runErrors = []) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    console.log(`  [Groq] ⚠️ GROQ_API_KEY environment variable not set. Skipping AI verification for ${companyName}.`);
+    const msg = 'GROQ_API_KEY environment variable not set.';
+    console.log(`  [Groq] ⚠️ ${msg} Skipping AI verification for ${companyName}.`);
+    runErrors.push({ type: 'Configuration Error', target: companyName, message: msg });
     return [];
   }
 
@@ -319,11 +321,20 @@ If no active mid/senior QA vacancies are found, return {"matchingJobs": []}.`;
       });
 
       const responseText = completion.choices[0]?.message?.content || '{}';
-      const parsed = JSON.parse(responseText);
+      let parsed;
+      try {
+        parsed = JSON.parse(responseText);
+      } catch (parseErr) {
+        const msg = `JSON parse failed: ${parseErr.message}`;
+        runErrors.push({ type: 'JSON Parse Error', target: companyName, message: msg });
+        return [];
+      }
       return Array.isArray(parsed.matchingJobs) ? parsed.matchingJobs : [];
     });
   } catch (err) {
-    console.error(`  [Groq Error] ${companyName}:`, err.message.split('\n')[0]);
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.error(`  [Groq Error] ${companyName}:`, errMsg);
+    runErrors.push({ type: 'Groq API Error', target: companyName, message: errMsg });
     return [];
   }
 }
@@ -335,7 +346,7 @@ If no active mid/senior QA vacancies are found, return {"matchingJobs": []}.`;
  * 3. Pre-filters with regex: only calls Groq if QA/testing keywords appear.
  * 4. Groq verifies and extracts exact job vacancies, experience, and direct links.
  */
-async function scanSingleCompany(context, comp, itemNum, total, workerId) {
+async function scanSingleCompany(context, comp, itemNum, total, workerId, runErrors = []) {
   if (!comp.url) {
     return [];
   }
@@ -391,7 +402,7 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId) {
   console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Groq (${GROQ_MODEL}): ${comp.name}`);
 
   // Step 5: Groq Verification
-  const confirmedJobs = await verifyJobsWithGroq(comp.name, careersUrl, pageText, pageLinks);
+  const confirmedJobs = await verifyJobsWithGroq(comp.name, careersUrl, pageText, pageLinks, runErrors);
 
   if (confirmedJobs.length > 0) {
     console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🎯 GROQ CONFIRMED ${confirmedJobs.length} QA ROLE(S) for ${comp.name}:`);
@@ -414,7 +425,7 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId) {
 /**
  * Wraps scanSingleCompany in a hard 30-second timeout using Promise.race.
  */
-async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId) {
+async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId, runErrors = []) {
   let context = null;
   let timer = null;
 
@@ -434,7 +445,7 @@ async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerI
         ignoreHTTPSErrors: true,
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
       });
-      const results = await scanSingleCompany(context, comp, itemNum, total, workerId);
+      const results = await scanSingleCompany(context, comp, itemNum, total, workerId, runErrors);
       return results;
     } catch (err) {
       return [];
@@ -450,9 +461,62 @@ async function scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerI
 }
 
 /**
- * Generates clean Markdown report containing ONLY companies with confirmed active QA roles.
+ * Formats deduplicated/grouped errors into a Markdown table.
  */
-function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompaniesScanned) {
+function formatErrorsMarkdown(runErrors) {
+  if (!runErrors || runErrors.length === 0) {
+    return '';
+  }
+
+  const errorMap = new Map();
+
+  for (const err of runErrors) {
+    const type = err.type || 'Runtime Error';
+    const message = err.message || 'Unknown error occurred';
+    const target = err.target || 'General';
+    const key = `${type}:::${message}`;
+
+    if (!errorMap.has(key)) {
+      errorMap.set(key, {
+        type,
+        message,
+        targets: []
+      });
+    }
+
+    const entry = errorMap.get(key);
+    if (!entry.targets.includes(target)) {
+      entry.targets.push(target);
+    }
+  }
+
+  let md = `## ⚠️ Errors & Warnings\n\n`;
+  md += `| Error Type | Affected Target(s) | Occurrences | Error Message / Details |\n`;
+  md += `| :--- | :--- | :--- | :--- |\n`;
+
+  for (const entry of errorMap.values()) {
+    const occurrences = entry.targets.length;
+    let targetDisplay = '';
+    if (entry.targets.length === 1) {
+      targetDisplay = escapeMd(entry.targets[0]);
+    } else if (entry.targets.length <= 3) {
+      targetDisplay = entry.targets.map(t => escapeMd(t)).join(', ');
+    } else {
+      const sample = entry.targets.slice(0, 2).map(t => escapeMd(t)).join(', ');
+      targetDisplay = `${sample} *(and ${entry.targets.length - 2} others)*`;
+    }
+
+    md += `| **${escapeMd(entry.type)}** | ${targetDisplay} | ${occurrences} | \`${escapeMd(entry.message)}\` |\n`;
+  }
+  md += `\n`;
+
+  return md;
+}
+
+/**
+ * Generates clean Markdown report with Run Summary and Errors section.
+ */
+function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompaniesScanned, runErrors = []) {
   const now = new Date();
   const istDateString = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'full',
@@ -460,12 +524,16 @@ function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompani
     timeZone: 'Asia/Kolkata'
   }).format(now);
 
+  const statusStr = runErrors.length === 0 ? 'Success' : `Completed with ${runErrors.length} Error(s)`;
+
   let md = `# ${targetConfig.title} QA Scanner - Confirmed Active QA Roles\n\n`;
-  md += `> **Tech Zone / Park:** ${targetConfig.title}  \n`;
-  md += `> **Last Scan:** ${istDateString}  \n`;
-  md += `> **Total Companies Checked:** ${totalCompaniesScanned}  \n`;
-  md += `> **Confirmed Active QA Openings:** ${confirmedOpenings.length}  \n`;
-  md += `> **AI Verification:** Powered by Groq (${GROQ_MODEL}) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `### 📋 Run Summary\n`;
+  md += `- **Last Run:** ${istDateString}\n`;
+  md += `- **Status:** ${statusStr}\n`;
+  md += `- **Total Checked:** ${totalCompaniesScanned} companies\n`;
+  md += `- **Confirmed Openings:** ${confirmedOpenings.length}\n`;
+  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Targeting 4+ years / Mid-Senior QA: 3–6 years)\n\n`;
+  md += `---\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
 
@@ -479,6 +547,11 @@ function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompani
       md += `| ${idx + 1} | **${escapeMd(job.companyName)}** | ${escapeMd(job.jobTitle)} | ${escapeMd(job.experience)} | ${linkText} |\n`;
     });
     md += `\n`;
+  }
+
+  // Include errors & warnings section if any occurred
+  if (runErrors.length > 0) {
+    md += formatErrorsMarkdown(runErrors);
   }
 
   md += `---\n*Report generated automatically by [infopark-qa-scanner](file:///d:/Project/infopark-qa-scanner). Only active, verified vacancies are listed.*\n`;
@@ -553,6 +626,7 @@ async function runScanner(targetArg = null, customLimit = null) {
   });
 
   const allConfirmedJobs = [];
+  const runErrors = [];
   let nextCompanyIndex = 0;
   let completedCount = 0;
 
@@ -564,7 +638,7 @@ async function runScanner(targetArg = null, customLimit = null) {
       const comp = companies[i];
       const itemNum = i + 1;
 
-      const jobs = await scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId);
+      const jobs = await scanCompanyWithHardTimeout(browser, comp, itemNum, total, workerId, runErrors);
       if (jobs && jobs.length > 0) {
         allConfirmedJobs.push(...jobs);
       }
@@ -584,6 +658,7 @@ async function runScanner(targetArg = null, customLimit = null) {
   const totalTimeSec = Math.round((Date.now() - startTime) / 1000);
   console.log(`\nScan completed in ${totalTimeSec} seconds (${(totalTimeSec / 60).toFixed(1)} minutes).`);
   console.log(`Total verified active QA openings found: ${allConfirmedJobs.length}`);
+  console.log(`Total runtime errors recorded: ${runErrors.length}`);
 
   // 1. Overwrite CSV with ONLY confirmed active openings
   // Exact columns: Company Name, Job Title, Experience, Direct Job Link
@@ -598,8 +673,8 @@ async function runScanner(targetArg = null, customLimit = null) {
   fs.writeFileSync(resultsFile, csvHeader + csvRows, 'utf8');
   console.log(`Successfully written fresh results to: ${resultsFile} (${allConfirmedJobs.length} rows)`);
 
-  // 2. Overwrite Markdown report with ONLY confirmed active openings
-  const markdownReport = generateOpenRolesMarkdown(targetConfig, allConfirmedJobs, total);
+  // 2. Overwrite Markdown report with Run Summary and Errors & Warnings section
+  const markdownReport = generateOpenRolesMarkdown(targetConfig, allConfirmedJobs, total, runErrors);
   fs.writeFileSync(reportFile, markdownReport, 'utf8');
   console.log(`Successfully generated report in: ${reportFile}`);
 
@@ -615,4 +690,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { runScanner, verifyJobsWithGroq, TARGET_CONFIGS, resolveTargetConfig, extractSnippetAroundQa };
+module.exports = { runScanner, verifyJobsWithGroq, TARGET_CONFIGS, resolveTargetConfig, extractSnippetAroundQa, formatErrorsMarkdown };
