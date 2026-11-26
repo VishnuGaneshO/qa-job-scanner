@@ -1,14 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const Groq = require('groq-sdk');
+const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 
 const CSV_FILE = path.join(__dirname, 'kerala_discovered_qa_jobs.csv');
 const REPORT_FILE = path.join(__dirname, 'KERALA_DISCOVERED_ROLES.md');
 
 const TAVILY_API_URL = 'https://api.tavily.com/search';
-const GROQ_MODEL = 'openai/gpt-oss-120b';
-const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between Groq calls (to stay within free-tier TPM limit)
-const MAX_JD_CHARS = 4500;       // Up to 4,500 characters prioritized for experience & qualifications
+const MAX_JD_CHARS = 2500;       // Trimmed to most relevant ~2,500 chars to strictly stay within free TPM limit
 
 // Excluded job boards and aggregators
 const EXCLUDE_DOMAINS = [
@@ -32,22 +30,6 @@ const SEARCH_QUERIES = [
   '("SDET" OR "Automation Engineer" OR "Software Tester") ("Kochi" OR "Trivandrum" OR "Kerala") ("careers" OR "jobs")',
   '(site:zohorecruit.in OR site:keka.com OR site:darwinbox.in OR site:lever.co OR site:greenhouse.io OR site:bamboohr.com) ("QA" OR "Test Engineer" OR "Quality Analyst" OR "SDET") ("Kochi" OR "Trivandrum" OR "Kerala")'
 ];
-
-let lastGroqCallTimestamp = 0;
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function rateLimitGroq() {
-  const now = Date.now();
-  const elapsed = now - lastGroqCallTimestamp;
-  if (lastGroqCallTimestamp > 0 && elapsed < GROQ_CALL_DELAY_MS) {
-    const waitTime = GROQ_CALL_DELAY_MS - elapsed;
-    await sleep(waitTime);
-  }
-  lastGroqCallTimestamp = Date.now();
-}
 
 /**
  * Escapes a string for safe CSV output.
@@ -106,7 +88,7 @@ async function fetchPageTextWithTimeout(url, timeoutMs = 8000) {
 
 /**
  * Extracts up to maxChars prioritizing sections containing words like
- * "experience", "years", "yrs", "requirements", "qualifications", and "skills".
+ * "experience", "years", "yrs", "requirements", "qualifications", "skills", "qa", "test", or "automation".
  */
 function extractRelevantJdText(fullText, maxChars = MAX_JD_CHARS) {
   if (!fullText || fullText.length <= maxChars) {
@@ -143,7 +125,7 @@ function extractRelevantJdText(fullText, maxChars = MAX_JD_CHARS) {
   }
 
   let result = prioritizedLines.join('\n');
-  if (result.length < 500) {
+  if (result.length < 400) {
     result = fullText.slice(0, maxChars);
   }
   return result.slice(0, maxChars);
@@ -247,12 +229,10 @@ async function searchTavily(apiKey, query, runErrors = []) {
 }
 
 /**
- * Uses Groq (openai/gpt-oss-120b) to verify whether a candidate search result
+ * Uses Groq multi-model fallback to verify whether a candidate search result
  * is a genuine, active QA opening in Kerala, extracting exact experienceText, minYears, and maxYears.
  */
-async function verifyCandidateWithGroq(groq, candidate, itemNum, total, runErrors = []) {
-  await rateLimitGroq();
-
+async function verifyCandidateWithGroq(candidate, itemNum, total, runErrors = []) {
   // If raw_content is empty, do a quick 8s fetch
   let fullContent = candidate.raw_content || '';
   if (!fullContent || fullContent.length < 100) {
@@ -278,7 +258,7 @@ CRITICAL INSTRUCTIONS:
    - Scan the entire JD text carefully for any experience requirements before returning "Not specified".
    - Look for terms like "3-5 years", "4+ yrs", "2 to 6 years of experience", "min 4 years", etc.
    - Extract:
-     * experienceText: the exact text snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
+     * experienceText: exact snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
      * minYears: numeric lower bound (e.g. 4 for "4-7 years", 3 for "3+ yrs", 0 for "Fresher", or null if unstated)
      * maxYears: numeric upper bound (e.g. 7 for "4-7 years", null for "3+ yrs", or null if unstated)
 
@@ -286,7 +266,7 @@ Job Page Details:
 Title: ${candidate.title || ''}
 URL: ${candidate.url || ''}
 
-Job Description Content (~4,500 chars focused on requirements & qualifications):
+Job Description Content (~2,500 chars focused on requirements & qualifications):
 ${focusedJdText}
 
 Respond ONLY with a valid JSON object in one of two formats:
@@ -310,26 +290,22 @@ If NOT an active QA opening:
 }`;
 
   try {
-    const completion = await groq.chat.completions.create({
-      model: GROQ_MODEL,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are a strict technical recruiting assistant. Respond only with valid JSON matching the requested schema.'
-        },
-        {
-          role: 'user',
-          content: prompt
-        }
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0.1
-    });
+    const messages = [
+      {
+        role: 'system',
+        content: 'You are a strict technical recruiting assistant. Respond only with valid JSON matching the requested schema.'
+      },
+      {
+        role: 'user',
+        content: prompt
+      }
+    ];
 
-    const responseText = completion.choices[0]?.message?.content || '{}';
+    const { content, modelUsed } = await callGroqWithFallback(messages);
+
     let parsed;
     try {
-      parsed = JSON.parse(responseText);
+      parsed = JSON.parse(content);
     } catch (parseErr) {
       const msg = `JSON parse failed: ${parseErr.message}`;
       runErrors.push({
@@ -353,14 +329,14 @@ If NOT an active QA opening:
       };
 
       if (isExperienceMatch(candidateJob)) {
-        console.log(`[${itemNum}/${total}] 🎯 ACCEPTED (4y 5m match): ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experienceText}, min: ${candidateJob.minYears}, max: ${candidateJob.maxYears})`);
+        console.log(`[${itemNum}/${total}] 🎯 ACCEPTED (4y 5m match via ${modelUsed}): ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experienceText}, min: ${candidateJob.minYears}, max: ${candidateJob.maxYears})`);
         return candidateJob;
       } else {
         console.log(`[${itemNum}/${total}] ⚪ Filtered out by experience: ${candidateJob.companyName} - ${candidateJob.jobTitle} (${candidateJob.experienceText}, min: ${candidateJob.minYears}, max: ${candidateJob.maxYears})`);
         return null;
       }
     } else {
-      console.log(`[${itemNum}/${total}] ⚪ Groq rejected: ${candidate.title?.slice(0, 50)}... (${parsed.reason || 'No match'})`);
+      console.log(`[${itemNum}/${total}] ⚪ Groq rejected (${modelUsed}): ${candidate.title?.slice(0, 50)}... (${parsed.reason || 'No match'})`);
       return null;
     }
   } catch (err) {
@@ -448,7 +424,7 @@ function generateMarkdownReport(verifiedOpenings, totalCandidates, runErrors = [
   md += `- **Total Evaluated:** ${totalCandidates} candidate URLs\n`;
   md += `- **Confirmed Openings:** ${verifiedOpenings.length}\n`;
   md += `- **Search Engine:** Tavily Search API (Direct web & ATS index, raw content enabled)\n`;
-  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Strict filter for 4y 5m experience)\n\n`;
+  md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m experience)\n\n`;
   md += `---\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
@@ -479,7 +455,8 @@ async function runKeralaJobDiscovery() {
   console.log('======================================================');
   console.log('Kerala QA Job Web Discovery Engine (Tavily + Groq)');
   console.log('Scope: Kochi & Trivandrum Non-Park / Standalone IT Offices');
-  console.log(`AI Model: ${GROQ_MODEL} (Groq) | Filter: 4 Years 5 Months Experience`);
+  console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4 Years 5 Months Experience`);
+  console.log(`Pacing Delay: ${INTER_CALL_DELAY_MS / 1000}s | JD Excerpt: ~${MAX_JD_CHARS} chars`);
   console.log('======================================================\n');
 
   const runErrors = [];
@@ -494,8 +471,7 @@ async function runKeralaJobDiscovery() {
     return [];
   }
 
-  const groqApiKey = process.env.GROQ_API_KEY;
-  if (!groqApiKey) {
+  if (!process.env.GROQ_API_KEY) {
     const msg = 'GROQ_API_KEY environment variable not set.';
     console.error(`⚠️ ${msg} Aborting AI verification.`);
     runErrors.push({ type: 'Configuration Error', target: 'Environment', message: msg });
@@ -503,8 +479,6 @@ async function runKeralaJobDiscovery() {
     fs.writeFileSync(REPORT_FILE, generateMarkdownReport([], 0, runErrors), 'utf8');
     return [];
   }
-
-  const groq = new Groq({ apiKey: groqApiKey });
 
   // Step 1: Run 4 Focused Tavily Searches
   console.log(`Running ${SEARCH_QUERIES.length} focused queries across Tavily API...\n`);
@@ -540,13 +514,13 @@ async function runKeralaJobDiscovery() {
     return [];
   }
 
-  // Step 2: Groq Verification with 3-second delay and JD analysis
-  console.log('Starting Groq AI verification and strict experience filtering...\n');
+  // Step 2: Groq Multi-Model Verification & strict experience filtering
+  console.log('Starting Groq multi-model AI verification and strict experience filtering...\n');
   const verifiedOpenings = [];
 
   for (let i = 0; i < uniqueCandidates.length; i++) {
     const candidate = uniqueCandidates[i];
-    const verifiedJob = await verifyCandidateWithGroq(groq, candidate, i + 1, uniqueCandidates.length, runErrors);
+    const verifiedJob = await verifyCandidateWithGroq(candidate, i + 1, uniqueCandidates.length, runErrors);
     if (verifiedJob) {
       verifiedOpenings.push(verifiedJob);
     }

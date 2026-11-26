@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
-const Groq = require('groq-sdk');
 const fs = require('fs');
 const path = require('path');
+const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 
 // Target definitions for Infopark and Technopark
 const TARGET_CONFIGS = {
@@ -25,11 +25,9 @@ const CONCURRENCY = 5;
 const TIMEOUT_MS = 15000;
 const COMPANY_HARD_TIMEOUT_MS = 30000;
 
-// Groq API Configuration
-const GROQ_MODEL = 'openai/gpt-oss-120b';
-const GROQ_CALL_DELAY_MS = 3000; // 3-second delay between calls to stay under free-tier TPM limit
-const MAX_TEXT_CHARS = 4500;      // Increased to 4,500 characters prioritizing experience & qualifications
-const MAX_LINKS_COUNT = 25;       // Max 25 job-related clickable links
+// Optimized Token & Link Limits to strictly respect free-tier 8,000 TPM limit
+const MAX_TEXT_CHARS = 2500;      // Trimmed to most relevant ~2,500 chars around requirements & experience
+const MAX_LINKS_COUNT = 15;       // Trimmed to max 15 job-related clickable links
 
 // Known ATS and job board platforms
 const ATS_REGEX = /zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|personio/i;
@@ -37,36 +35,9 @@ const ATS_REGEX = /zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenh
 // Pre-filter regex: Only call Groq if the career page text mentions QA/testing
 const QA_PREFILTER_REGEX = /\b(QA|Quality\s+Analyst|Quality\s+Assurance|Software\s+Tester|Test\s+Engineer|Tester|Testing|SDET|Automation\s+Engineer|Selenium|Playwright|Cypress|Test\s+Automation)\b/i;
 
-// Rate-limiting lock for Groq API calls
-let lastGroqCallTimestamp = 0;
-let groqQueue = Promise.resolve();
-
-/**
- * Enforces a sequential queue with at least 3-second spacing between Groq calls.
- */
-async function callGroqWithRateLimit(taskFn) {
-  return new Promise((resolve, reject) => {
-    groqQueue = groqQueue.then(async () => {
-      try {
-        const now = Date.now();
-        const elapsed = now - lastGroqCallTimestamp;
-        if (lastGroqCallTimestamp > 0 && elapsed < GROQ_CALL_DELAY_MS) {
-          const waitTime = GROQ_CALL_DELAY_MS - elapsed;
-          await new Promise(r => setTimeout(r, waitTime));
-        }
-        lastGroqCallTimestamp = Date.now();
-        const result = await taskFn();
-        resolve(result);
-      } catch (err) {
-        reject(err);
-      }
-    });
-  });
-}
-
 /**
  * Extracts up to maxChars prioritizing sections containing words like
- * "experience", "years", "yrs", "requirements", "qualifications", and "skills".
+ * "experience", "years", "yrs", "requirements", "qualifications", "skills", "qa", "test", or "automation".
  */
 function extractRelevantJdText(fullText, maxChars = MAX_TEXT_CHARS) {
   if (!fullText || fullText.length <= maxChars) {
@@ -103,7 +74,7 @@ function extractRelevantJdText(fullText, maxChars = MAX_TEXT_CHARS) {
   }
 
   let result = prioritizedLines.join('\n');
-  if (result.length < 500) {
+  if (result.length < 400) {
     result = fullText.slice(0, maxChars);
   }
   return result.slice(0, maxChars);
@@ -314,7 +285,7 @@ async function findCareersUrl(page, originUrl) {
 }
 
 /**
- * Calls Groq API (openai/gpt-oss-120b) to verify active QA job openings,
+ * Calls Groq using callGroqWithFallback (multi-model fallback & auto-retry on 429),
  * extracting exact experienceText, minYears, and maxYears.
  */
 async function verifyJobsWithGroq(companyName, careersUrl, text, links, runErrors = []) {
@@ -326,7 +297,7 @@ async function verifyJobsWithGroq(companyName, careersUrl, text, links, runError
     return [];
   }
 
-  // Filter links for relevance (max 25 links)
+  // Filter links for relevance (max 15 links to conserve tokens)
   const relevantLinks = links
     .filter(l => /job|career|opening|position|apply|detail|view|req|recruit|qa|test|engineer|sdet/i.test(l.text + ' ' + l.href) || l.href.includes(new URL(careersUrl).hostname))
     .slice(0, MAX_LINKS_COUNT);
@@ -355,10 +326,10 @@ CRITICAL INSTRUCTIONS:
 Company: ${companyName}
 Career Page: ${careersUrl}
 
-Clickable Links on Career Page (Max 25):
+Clickable Links on Career Page (Max 15):
 ${linksList || '(No separate job links detected)'}
 
-Career Page Text Excerpt (~4,500 chars focused on requirements & qualifications):
+Career Page Text Excerpt (~2,500 chars focused on requirements & qualifications):
 ${focusedText}
 
 Respond ONLY with a valid JSON object in this exact format:
@@ -377,56 +348,49 @@ Respond ONLY with a valid JSON object in this exact format:
 If no active QA vacancies are found, return {"matchingJobs": []}.`;
 
   try {
-    return await callGroqWithRateLimit(async () => {
-      const groq = new Groq({ apiKey });
-      const completion = await groq.chat.completions.create({
-        model: GROQ_MODEL,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are a strict technical recruiting assistant. Respond only with valid JSON containing the matchingJobs array.'
-          },
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.1
-      });
-
-      const responseText = completion.choices[0]?.message?.content || '{}';
-      let parsed;
-      try {
-        parsed = JSON.parse(responseText);
-      } catch (parseErr) {
-        const msg = `JSON parse failed: ${parseErr.message}`;
-        runErrors.push({ type: 'JSON Parse Error', target: companyName, message: msg });
-        return [];
+    const messages = [
+      {
+        role: 'system',
+        content: 'You are a strict technical recruiting assistant. Respond only with valid JSON containing the matchingJobs array.'
+      },
+      {
+        role: 'user',
+        content: prompt
       }
+    ];
 
-      const rawJobs = Array.isArray(parsed.matchingJobs) ? parsed.matchingJobs : [];
+    const { content, modelUsed } = await callGroqWithFallback(messages);
 
-      // Enforce strict JavaScript experience filter for 4 years 5 months
-      const filteredJobs = [];
-      for (const job of rawJobs) {
-        const normalizedJob = {
-          jobTitle: job.jobTitle || 'QA Role',
-          experienceText: job.experienceText || 'Not specified',
-          minYears: typeof job.minYears === 'number' ? job.minYears : null,
-          maxYears: typeof job.maxYears === 'number' ? job.maxYears : null,
-          directJobUrl: job.directJobUrl || careersUrl
-        };
+    let parsed;
+    try {
+      parsed = JSON.parse(content);
+    } catch (parseErr) {
+      const msg = `JSON parse failed: ${parseErr.message}`;
+      runErrors.push({ type: 'JSON Parse Error', target: companyName, message: msg });
+      return [];
+    }
 
-        if (isExperienceMatch(normalizedJob)) {
-          filteredJobs.push(normalizedJob);
-        } else {
-          console.log(`  [Filter] ⚪ Excluded by experience filter: ${companyName} - ${normalizedJob.jobTitle} (${normalizedJob.experienceText}, min: ${normalizedJob.minYears}, max: ${normalizedJob.maxYears})`);
-        }
+    const rawJobs = Array.isArray(parsed.matchingJobs) ? parsed.matchingJobs : [];
+
+    // Enforce strict JavaScript experience filter for 4 years 5 months
+    const filteredJobs = [];
+    for (const job of rawJobs) {
+      const normalizedJob = {
+        jobTitle: job.jobTitle || 'QA Role',
+        experienceText: job.experienceText || 'Not specified',
+        minYears: typeof job.minYears === 'number' ? job.minYears : null,
+        maxYears: typeof job.maxYears === 'number' ? job.maxYears : null,
+        directJobUrl: job.directJobUrl || careersUrl
+      };
+
+      if (isExperienceMatch(normalizedJob)) {
+        filteredJobs.push(normalizedJob);
+      } else {
+        console.log(`  [Filter] ⚪ Excluded by experience filter: ${companyName} - ${normalizedJob.jobTitle} (${normalizedJob.experienceText}, min: ${normalizedJob.minYears}, max: ${normalizedJob.maxYears})`);
       }
+    }
 
-      return filteredJobs;
-    });
+    return filteredJobs;
   } catch (err) {
     const errMsg = err.message ? err.message.split('\n')[0] : String(err);
     console.error(`  [Groq Error] ${companyName}:`, errMsg);
@@ -521,7 +485,7 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId, runErr
     return [];
   }
 
-  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Groq (${GROQ_MODEL}): ${comp.name}`);
+  console.log(`[Worker ${workerId}] [${itemNum}/${total}] 🤖 Pre-filter matched QA keywords! Verifying with Groq fallback models: ${comp.name}`);
 
   // Step 6: Groq Verification & JS Strict 4y 5m Experience Filter
   const confirmedJobs = await verifyJobsWithGroq(comp.name, careersUrl, pageText, pageLinks, runErrors);
@@ -654,7 +618,7 @@ function generateOpenRolesMarkdown(targetConfig, confirmedOpenings, totalCompani
   md += `- **Status:** ${statusStr}\n`;
   md += `- **Total Checked:** ${totalCompaniesScanned} companies\n`;
   md += `- **Confirmed Openings:** ${confirmedOpenings.length}\n`;
-  md += `- **AI Model:** Groq (\`${GROQ_MODEL}\`) (Strict filter for 4y 5m experience)\n\n`;
+  md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m experience)\n\n`;
   md += `---\n\n`;
 
   md += `## 🎯 Active QA / Test Engineering Vacancies\n\n`;
@@ -732,11 +696,11 @@ async function runScanner(targetArg = null, customLimit = null) {
   const total = companies.length;
 
   console.log(`\n======================================================`);
-  console.log(`${targetConfig.title} QA Scanner - Groq AI Verified (Concurrency: ${CONCURRENCY})`);
+  console.log(`${targetConfig.title} QA Scanner - Groq Multi-Model Verified (Concurrency: ${CONCURRENCY})`);
   console.log(`Source File: ${path.basename(companiesFile)}`);
   console.log(`Scanning: ${total} companies (${limit ? 'Test run limit: ' + limit : 'Full list of ' + allCompanies.length})`);
-  console.log(`AI Model: ${GROQ_MODEL} (Groq) | Filter: 4 Years 5 Months Experience`);
-  console.log(`Rate Limit: 3s delay between calls | JD Excerpt: ~${MAX_TEXT_CHARS} chars`);
+  console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4 Years 5 Months Experience`);
+  console.log(`Pacing Delay: ${INTER_CALL_DELAY_MS / 1000}s | JD Excerpt: ~${MAX_TEXT_CHARS} chars | Max Links: ${MAX_LINKS_COUNT}`);
   console.log(`CSV Output: ${path.basename(resultsFile)}`);
   console.log(`Markdown Output: ${path.basename(reportFile)}`);
   console.log(`======================================================\n`);

@@ -2,13 +2,13 @@
 
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg?logo=node.js)](https://nodejs.org/)
 [![Playwright](https://img.shields.io/badge/Playwright-Chromium-blue.svg?logo=playwright)](https://playwright.dev/)
-[![Groq API](https://img.shields.io/badge/Groq-GPT--OSS_120B-orange.svg?logo=groq)](https://groq.com/)
+[![Groq API](https://img.shields.io/badge/Groq-Multi--Model_Fallback-orange.svg?logo=groq)](https://groq.com/)
 [![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-purple.svg?logo=github-actions)](https://github.com/features/actions)
 [![License: ISC](https://img.shields.io/badge/License-ISC-yellow.svg)](LICENSE)
 
 An intelligent, autonomous end-to-end job hunting engine designed to discover, extract, verify, and track **Mid-to-Senior QA / SDET (3–6+ years)** job vacancies across 900+ companies hosted in **Infopark (Kochi)** and **Technopark (Thiruvananthapuram)**, plus web-discovered off-park IT employers across Kerala.
 
-Powered by **Playwright headless browsers**, **Tavily Search API**, **Groq (openai/gpt-oss-120b)** structured verification, and fully isolated **GitHub Actions** daily cron pipelines.
+Powered by **Playwright headless browsers**, **Tavily Search API**, **Groq Multi-Model Fallback** (`openai/gpt-oss-120b` -> `qwen/qwen3.8-27b` -> `openai/gpt-oss-20b`) structured verification, and fully isolated **GitHub Actions** daily cron pipelines.
 
 ---
 
@@ -24,19 +24,22 @@ flowchart TD
 
     subgraph Engine["Scanner & Discovery Engine"]
         TargetSelect["Target Selector: infopark / technopark"]
-        TavilySearch["Tavily Search API (4 Focused Kerala Queries)"]
+        TavilySearch["Tavily Search API (4 Focused Kerala Queries + Raw Text)"]
         WorkerPool["Playwright Concurrency Pool (5 Workers)"]
         HardTimeout["30-Second Hard Timeout Guard (Promise.race)"]
         CareerFinder["Career & ATS Page Discovery (Zoho, Keka, Darwinbox, etc.)"]
-        IframeExtract["Deep Text & Link Extractor (Main DOM + Embedded ATS Iframes)"]
-        RegexGate{"Pre-Filter Regex (QA / SDET / Automation Keywords)"}
-        SnippetTrim["Text Trimmer (Max 2,000 Chars + Max 25 Links)"]
+        DirectJdReader["Direct QA Link Inspection (Reads Full JD if Unstated)"]
+        RegexGate{"Pre-Filter Regex (QA / SDET Keywords)"}
+        SnippetTrim["Focused Text Trimmer (~2,500 Chars + Max 15 Links)"]
     end
 
-    subgraph AI["Groq API Verification (openai/gpt-oss-120b)"]
-        RateLimit["Rate-Limit Queue (3-Second Inter-Call Delay)"]
-        GroqModel["Groq openai/gpt-oss-120b (JSON Mode)"]
-        AIFilter["Strict Filter: 3-6+ Yrs Mid/Senior QA (Excludes Freshers, Interns, Directors)"]
+    subgraph AI["Groq Resilience Engine (groqHelper.js)"]
+        PacingDelay["4-Second Inter-Call Pacing Queue"]
+        Model1["Primary: openai/gpt-oss-120b"]
+        Model2["Fallback 1: qwen/qwen3.8-27b"]
+        Model3["Fallback 2: openai/gpt-oss-20b"]
+        AutoRetry["429 Backoff & Auto-Retry Loop (Parsed Retry-After)"]
+        AIFilter["Strict JS Experience Filter (Min <= 4 Yrs, Excludes 5+ & 0-2)"]
     end
 
     subgraph Output["Artifacts & Version Control"]
@@ -51,20 +54,29 @@ flowchart TD
     TargetSelect --> WorkerPool
     WorkerPool --> HardTimeout
     HardTimeout --> CareerFinder
-    CareerFinder --> IframeExtract
-    IframeExtract --> RegexGate
+    CareerFinder --> DirectJdReader
+    DirectJdReader --> RegexGate
     RegexGate -- "No QA Mentions" --> Skip["Skip Company"]
     RegexGate -- "QA Mentions Found" --> SnippetTrim
 
     CronKerala --> TavilySearch
     TavilySearch --> SnippetTrim
 
-    SnippetTrim --> RateLimit
-    RateLimit --> GroqModel
-    GroqModel --> AIFilter
+    SnippetTrim --> PacingDelay
+    PacingDelay --> Model1
+    Model1 -- "429 TPM Limit" --> Model2
+    Model2 -- "429 TPM Limit" --> Model3
+    Model3 -- "All 429" --> AutoRetry
+    AutoRetry --> Model1
+
+    Model1 --> AIFilter
+    Model2 --> AIFilter
+    Model3 --> AIFilter
+
     AIFilter --> InfoparkArtifacts
     AIFilter --> TechnoparkArtifacts
     AIFilter --> KeralaArtifacts
+
     InfoparkArtifacts --> GitPush
     TechnoparkArtifacts --> GitPush
     KeralaArtifacts --> GitPush
@@ -75,9 +87,9 @@ flowchart TD
 <!-- LATEST_ROLES_START -->
 ## 📊 Live Verified QA Openings Dashboard
 
-> **Total Verified Mid/Senior Roles (3–6+ Yrs):** Across Kerala IT Parks & Independent Employers  
+> **Target Profile:** 4 Years 5 Months Relevant Experience (Targeting Mid/Senior QA & SDET)  
 > **Infopark Openings:** [View Report](INFOPARK_OPEN_ROLES.md) | **Technopark Openings:** [View Report](TECHNOPARK_OPEN_ROLES.md) | **Off-Park Discovery:** [View Report](KERALA_DISCOVERED_ROLES.md)  
-> **AI Verification Engine:** Groq (`openai/gpt-oss-120b`)
+> **AI Verification Engine:** Groq Multi-Model Engine (`openai/gpt-oss-120b` / `qwen/qwen3.8-27b` / `openai/gpt-oss-20b`)
 
 For individual park listings and raw CSV datasets, view [INFOPARK_OPEN_ROLES.md](INFOPARK_OPEN_ROLES.md), [TECHNOPARK_OPEN_ROLES.md](TECHNOPARK_OPEN_ROLES.md), and [KERALA_DISCOVERED_ROLES.md](KERALA_DISCOVERED_ROLES.md).
 <!-- LATEST_ROLES_END -->
@@ -90,16 +102,18 @@ For individual park listings and raw CSV datasets, view [INFOPARK_OPEN_ROLES.md]
   Runs dedicated, independent workflows for **Infopark** (409 companies), **Technopark** (499 companies), and **Kerala Web Discovery** (independent off-park employers). All pipelines execute with zero collisions or shared output files.
 - **Strict Career & ATS Hunting**:
   Bypasses homepages and corporate marketing pages. Identifies true career boards including third-party ATS platforms (*Zoho Recruit, Darwinbox, Keka, Lever, Greenhouse, Workable, BambooHR, Personio*), inspecting both top-level navigation and embedded `<iframe>` elements.
-- **Fast Pre-Filter + Groq AI Verification**:
-  Saves token costs and execution time by running a regex pre-filter before calling **Groq (`openai/gpt-oss-120b`)**. Extracted text is trimmed to max 2,000 characters centered around QA keywords with max 25 links, and calls are spaced by a 3-second delay to stay well within free-tier limits (8,000 TPM limit).
+- **Groq Multi-Model Fallback & 429 Resilience**:
+  Maintains an ordered cascade of free Groq models (`openai/gpt-oss-120b` -> `qwen/qwen3.8-27b` -> `openai/gpt-oss-20b`), each with its own separate 8,000 TPM bucket. If a 429 error occurs, the request instantly cascades to the next model. If all models are rate-limited, it automatically parses the `retry-after` header and re-attempts up to 2 full cycles.
+- **Token Optimization & 4s Inter-Call Pacing**:
+  Extracted JD text is trimmed to the most relevant ~2,500 characters (preserving title, location, and paragraphs mentioning requirements, skills, and experience), with max 15 links and `max_tokens: 450` to prevent exhausting TPM limits.
+- **Strict Post-AI Experience Filtering (4y 5m Match)**:
+  Extracts exact `experienceText`, `minYears`, and `maxYears`. In JavaScript, strictly excludes roles requiring `>= 5` minimum years or `<= 2` maximum years, retaining 4-7, 2-8, 3-5, 3+, 4+, and unstated roles while discarding freshers, interns, and director positions.
 - **Run Summary & Error Transparency**:
   Every generated report (`INFOPARK_OPEN_ROLES.md`, `TECHNOPARK_OPEN_ROLES.md`, and `KERALA_DISCOVERED_ROLES.md`) surfaces a concise Run Summary block at the top showing execution status and error counts. Any runtime API issues or scraping warnings are automatically deduplicated and logged in a structured table.
 - **Hard 30-Second Timeout Protection**:
   Guards against frozen websites, broken redirects, and unresponsive third-party job widgets using `Promise.race` and context-level teardown.
 - **Automated CI/CD with Concurrency Resilience**:
   Scheduled daily runs via GitHub Actions. Push steps include a 3-attempt automated rebase-and-retry loop (`for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 5; done`) to prevent conflicts even when multiple jobs complete simultaneously.
-- **Clean, Portfolio-Ready Outputs**:
-  Generates clean CSV data alongside beautifully formatted Markdown dashboards displaying verified job titles, required experience, and direct application links.
 
 ---
 
@@ -110,7 +124,7 @@ For individual park listings and raw CSV datasets, view [INFOPARK_OPEN_ROLES.md]
 | **Runtime** | Node.js (v20+) | High-performance asynchronous JavaScript runtime |
 | **Browser Automation** | Playwright Chromium | Headless browser management, DOM evaluation, iframe traversal |
 | **Web Discovery** | Tavily Search API | Targeted web & direct ATS search across Kochi & Trivandrum |
-| **AI Verification** | Groq API (`openai/gpt-oss-120b`) via `groq-sdk` | Ultra-fast structured JSON extraction, experience analysis, vacancy filtering |
+| **AI Verification** | Groq Multi-Model Cascade via `groq-sdk` | `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b` |
 | **Orchestration** | GitHub Actions | Scheduled daily cron triggers and automated Git publishing |
 | **Output Formats** | Markdown & CSV | Human-readable dashboards and structured tabular datasets |
 
@@ -127,6 +141,7 @@ infopark-qa-scanner/
 │       └── kerala-discovery.yml       # Off-park web discovery pipeline (08:00 IST)
 ├── getCompanies.js                    # Scrapes company directory from infopark.in
 ├── getTechnoparkCompanies.js          # Scrapes company directory from technopark.in
+├── groqHelper.js                      # Multi-model fallback, rate limiting & 429 auto-retry
 ├── infopark_companies.json            # Cached directory of 400+ Infopark companies
 ├── technopark_companies.json          # Cached directory of 490+ Technopark companies
 ├── scanner.js                         # Unified scanning engine (Playwright + Groq API)
