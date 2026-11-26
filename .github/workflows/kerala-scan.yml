@@ -1,17 +1,17 @@
-name: Kerala Web Discovery Workflow
+name: Kerala QA Job Scanner
 
 on:
   schedule:
-    - cron: '30 2 * * *' # 8:00 AM IST daily (2:30 AM UTC)
+    - cron: '30 1 * * *' # 7:00 AM IST daily (1:30 AM UTC)
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  discover:
+  scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
 
     steps:
       - name: Checkout repository
@@ -26,20 +26,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Kerala Job Web Discovery
+      - name: Install Playwright Chromium with system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Unified Kerala QA Scanner & Web Discovery
         env:
-          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: node discoverKeralaJobs.js
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: node runKeralaScan.js
 
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add kerala_discovered_qa_jobs.csv KERALA_DISCOVERED_ROLES.md
+          git add KERALA_LATEST_ROLES.md kerala_latest_qa_jobs.csv kerala_jobs_archive.csv kerala_seen_jobs.json
           if git diff --staged --quiet; then
-            echo "No changes in discovered job results."
+            echo "No changes in latest Kerala QA scan results or seen jobs."
           else
-            git commit -m "chore: automated Kerala web discovery results update [skip ci]"
+            git commit -m "chore: automated Kerala QA scan results update [skip ci]"
             for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 5; done
           fi
