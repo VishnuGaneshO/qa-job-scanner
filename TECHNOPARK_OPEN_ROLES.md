@@ -1,14 +1,38 @@
 # Technopark QA Scanner - Confirmed Active QA Roles
 
-> **Tech Zone / Park:** Technopark  
-> **Last Scan:** Thursday, 26 November 2026 at 4:21:57 pm IST  
-> **Total Companies Checked:** 499  
-> **Confirmed Active QA Openings:** 0  
-> **AI Verification:** Powered by Groq (llama-3.3-70b-versatile) (Targeting 4+ years / Mid-Senior QA: 3–6 years)
+### 📋 Run Summary
+- **Last Run:** Friday, 27 November 2026 at 1:06:59 am IST
+- **Status:** Completed with 16 Error(s)
+- **Total Checked:** 499 companies
+- **Confirmed Openings:** 0
+- **AI Model:** Groq (`openai/gpt-oss-120b`) (Targeting 4+ years / Mid-Senior QA: 3–6 years)
+
+---
 
 ## 🎯 Active QA / Test Engineering Vacancies
 
 *No active mid/senior QA roles detected in this scan.*
+
+## ⚠️ Errors & Warnings
+
+| Error Type | Affected Target(s) | Occurrences | Error Message / Details |
+| :--- | :--- | :--- | :--- |
+| **Groq API Error** | 4Labs Technologies (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6917, Requested 4485. Please try again in 25.515s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | ADDANT SYSTEMS (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7955, Requested 4430. Please try again in 32.887499999s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | Analystor Technologies Pvt .Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6741, Requested 1829. Please try again in 4.274999999s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | Beagle Cyber Innovations (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7148, Requested 1685. Please try again in 6.2475s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | BimaGenie insurance Broking Pvt. Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6781, Requested 2162. Please try again in 7.0725s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | Clinipace Clinical Research (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7534, Requested 1582. Please try again in 8.37s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | Cloud Nautical Solutions India (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7215, Requested 4075. Please try again in 24.675s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | CloudQ IT Services (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6965, Requested 4409. Please try again in 25.305s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | ESC UTILITY SERVICES (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6715, Requested 4318. Please try again in 22.7475s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | Faith InfoTech India (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7822, Requested 2002. Please try again in 13.68s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | Flex and Oncology Clinical Research (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7469, Requested 1894. Please try again in 10.2225s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | HASpaces IT & Hospitality (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7014, Requested 4384. Please try again in 25.485s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | iCloud9 Digital (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 7929, Requested 4313. Please try again in 31.815s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | iCore Pioneer Business Solution (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 6159, Requested 1853. Please try again in 90ms. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | InApp Information Technologies India (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 5962, Requested 4563. Please try again in 18.9375s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
+| **Groq API Error** | InApp Information Technologies India (P) Ltd | 1 | `429 {"error":{"message":"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m82gxtf7eqp8frv5reftq33j` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 5697, Requested 3842. Please try again in 11.542499999s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing","type":"tokens","code":"rate_limit_exceeded"}}` |
 
 ---
 *Report generated automatically by [infopark-qa-scanner](file:///d:/Project/infopark-qa-scanner). Only active, verified vacancies are listed.*
