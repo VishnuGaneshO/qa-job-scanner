@@ -1,1 +1,262 @@
-[]
+[
+  {
+    "urlKey": "https://www.appsure.in/Home/Career",
+    "titleKey": "appsuresoftwaresolutionspvtltd:::qaengineer",
+    "fingerprint": "https://www.appsure.in/Home/Career",
+    "companyName": "AppSure Software Solutions Pvt. Ltd",
+    "jobTitle": "QA Engineer",
+    "location": "UL CyberPark",
+    "directJobLink": "https://www.appsure.in/Home/Career",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.cloudnautical.com/test-engineer.html",
+    "titleKey": "cloudnauticalsolutionsindiapltd:::testengineer",
+    "fingerprint": "https://www.cloudnautical.com/test-engineer.html",
+    "companyName": "Cloud Nautical Solutions India (P) Ltd",
+    "jobTitle": "Test Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://www.cloudnautical.com/test-engineer.html",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://careers.cognizant.com/global-en",
+    "titleKey": "cognizanttechnologysolutions:::producttestengineer",
+    "fingerprint": "https://careers.cognizant.com/global-en",
+    "companyName": "Cognizant Technology Solutions",
+    "jobTitle": "Product Test Engineer",
+    "location": "Infopark",
+    "directJobLink": "https://careers.cognizant.com/global-en/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.cubicent.com/careers.html",
+    "titleKey": "cubicenttechnologysolutionspltd:::annotationqaanalyst",
+    "fingerprint": "https://www.cubicent.com/careers.html",
+    "companyName": "Cubicent Technology Solutions (P) Ltd",
+    "jobTitle": "Annotation QA Analyst",
+    "location": "Technopark",
+    "directJobLink": "https://www.cubicent.com/careers.html",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://egcgs.theegc.com/careers",
+    "titleKey": "egcglobalservicesindiapvtltd:::specialistqa",
+    "fingerprint": "https://egcgs.theegc.com/careers",
+    "companyName": "EGC Global Services India Pvt Ltd",
+    "jobTitle": "Specialist QA",
+    "location": "Infopark",
+    "directJobLink": "https://egcgs.theegc.com/careers/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.embrightinfotech.com/qa-tester-position",
+    "titleKey": "embrightinfotechpltd:::xrqatester",
+    "fingerprint": "https://www.embrightinfotech.com/qa-tester-position",
+    "companyName": "Embright Infotech (P) Ltd",
+    "jobTitle": "XR QA Tester",
+    "location": "Technopark",
+    "directJobLink": "https://www.embrightinfotech.com/qa-tester-position",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.haspaces.com/careers",
+    "titleKey": "haspacesithospitalitypltd:::seniorqualityassurancespecialist",
+    "fingerprint": "https://www.haspaces.com/careers",
+    "companyName": "HASpaces IT & Hospitality (P) Ltd",
+    "jobTitle": "Senior Quality Assurance Specialist",
+    "location": "Technopark",
+    "directJobLink": "https://www.haspaces.com/careers/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.hexeam.com/career",
+    "titleKey": "hexeamsoftwaresolutions:::juniorqualityanalyst",
+    "fingerprint": "https://www.hexeam.com/career",
+    "companyName": "Hexeam Software Solutions",
+    "jobTitle": "Junior Quality Analyst",
+    "location": "UL CyberPark",
+    "directJobLink": "https://www.hexeam.com/career/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://kamedainfologics.net/career",
+    "titleKey": "kamedainfologicspltd:::softwaretestengineer",
+    "fingerprint": "https://kamedainfologics.net/career",
+    "companyName": "Kameda Infologics (P) Ltd",
+    "jobTitle": "SOFTWARE TEST ENGINEER",
+    "location": "Technopark",
+    "directJobLink": "https://kamedainfologics.net/career",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://duk.ac.in/careers",
+    "titleKey": "keralauniversityofdigitalsciencesinnovationandtechnology:::srqadeliverymanager",
+    "fingerprint": "https://duk.ac.in/careers",
+    "companyName": "Kerala University of Digital Sciences, Innovation and Technology",
+    "jobTitle": "Sr. QA & Delivery Manager",
+    "location": "Technopark",
+    "directJobLink": "https://duk.ac.in/careers/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://mantlesolutions.in/careers/job?id=108",
+    "titleKey": "mantlesolutionsprivatelimited:::juniorqaanalystautomation",
+    "fingerprint": "https://mantlesolutions.in/careers/job?id=108",
+    "companyName": "Mantle Solutions Private Limited",
+    "jobTitle": "Junior QA Analyst- Automation",
+    "location": "Infopark",
+    "directJobLink": "https://mantlesolutions.in/careers/job/?id=108",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://netwalk.de/current-openings",
+    "titleKey": "netwalktechnologiesindiapltd:::vehicletestengineer",
+    "fingerprint": "https://netwalk.de/current-openings",
+    "companyName": "Netwalk Technologies India (P) Ltd",
+    "jobTitle": "Vehicle Test Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://netwalk.de/current-openings/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://orderstack.io/careers/test-engineer-994",
+    "titleKey": "orderstacktngonesoftwarelabspltd:::testengineer",
+    "fingerprint": "https://orderstack.io/careers/test-engineer-994",
+    "companyName": "OrderStack (TNGONE SOFTWARE LABS (P) Ltd)",
+    "jobTitle": "Test Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://orderstack.io/careers/test-engineer-994",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.origent.in/careers/qa-automation.html",
+    "titleKey": "origenttechnologies:::qaautomationperformancetestengineer",
+    "fingerprint": "https://www.origent.in/careers/qa-automation.html",
+    "companyName": "Origent Technologies",
+    "jobTitle": "QA Automation & Performance Test Engineer",
+    "location": "Infopark",
+    "directJobLink": "https://www.origent.in/careers/qa-automation.html",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://pearlsofttechnologies.com/openings",
+    "titleKey": "pearlsofttechnologiesllp:::seniorautomationtester",
+    "fingerprint": "https://pearlsofttechnologies.com/openings",
+    "companyName": "Pearlsoft Technologies LLP",
+    "jobTitle": "SENIOR AUTOMATION TESTER",
+    "location": "Infopark",
+    "directJobLink": "https://pearlsofttechnologies.com/openings/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.polussolutions.com/senior-quality-assurance",
+    "titleKey": "polussolutionspltd:::seniorqualityassurance",
+    "fingerprint": "https://www.polussolutions.com/senior-quality-assurance",
+    "companyName": "Polus Solutions (P) Ltd",
+    "jobTitle": "Senior Quality Assurance",
+    "location": "Technopark",
+    "directJobLink": "https://www.polussolutions.com/senior-quality-assurance/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.polussolutions.com/junior-quality-assurance-engineer",
+    "titleKey": "polussolutionspltd:::juniorqualityassuranceengineer",
+    "fingerprint": "https://www.polussolutions.com/junior-quality-assurance-engineer",
+    "companyName": "Polus Solutions (P) Ltd",
+    "jobTitle": "Junior Quality Assurance Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://www.polussolutions.com/junior-quality-assurance-engineer/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.polussolutions.com/gen-ai-qa-engineer",
+    "titleKey": "polussolutionspltd:::genaiqaengineer",
+    "fingerprint": "https://www.polussolutions.com/gen-ai-qa-engineer",
+    "companyName": "Polus Solutions (P) Ltd",
+    "jobTitle": "Gen-AI QA Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://www.polussolutions.com/gen-ai-qa-engineer",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.pumexinfotech.com/careers",
+    "titleKey": "pumexinfotechpvtltd:::qualityanalystconsultant",
+    "fingerprint": "https://www.pumexinfotech.com/careers",
+    "companyName": "Pumex InfoTech Pvt Ltd",
+    "jobTitle": "Quality Analyst - Consultant",
+    "location": "Infopark",
+    "directJobLink": "https://www.pumexinfotech.com/careers",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.rgsin.com/careers/applynow.php?jobtitle=Test+Engineer%2FSenior+Test+Engineer%2FTest+Analyst",
+    "titleKey": "regentglobalservicesindiapvtltd:::testengineerseniortestengineertestanalyst",
+    "fingerprint": "https://www.rgsin.com/careers/applynow.php?jobtitle=Test+Engineer%2FSenior+Test+Engineer%2FTest+Analyst",
+    "companyName": "Regent Global Services (India) Pvt.Ltd.",
+    "jobTitle": "TEST ENGINEER/SENIOR TEST ENGINEER/TEST ANALYST",
+    "location": "Infopark",
+    "directJobLink": "https://www.rgsin.com/careers/applynow.php?jobtitle=Test%20Engineer/Senior%20Test%20Engineer/Test%20Analyst",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://ekhool.com/careers",
+    "titleKey": "resbeeinfotechnologiespltd:::softwaretesting",
+    "fingerprint": "https://ekhool.com/careers",
+    "companyName": "Resbee Info Technologies (P) Ltd",
+    "jobTitle": "Software Testing",
+    "location": "Technopark",
+    "directJobLink": "https://ekhool.com/careers",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.revyrieglobal.com/careers",
+    "titleKey": "revyrieglobal:::qualityanalyst",
+    "fingerprint": "https://www.revyrieglobal.com/careers",
+    "companyName": "Revyrie Global",
+    "jobTitle": "Quality Analyst",
+    "location": "Technopark",
+    "directJobLink": "https://www.revyrieglobal.com/careers/",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://rogersoft.com/careers",
+    "titleKey": "rogersoft:::automationtestengineer",
+    "fingerprint": "https://rogersoft.com/careers",
+    "companyName": "ROGERSOFT",
+    "jobTitle": "Automation Test Engineer",
+    "location": "Infopark",
+    "directJobLink": "https://rogersoft.com/careers",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.yellowfish.in/careers.html",
+    "titleKey": "yellowfishdigitalinnovationspvtltd:::softwaretester",
+    "fingerprint": "https://www.yellowfish.in/careers.html",
+    "companyName": "Yellowfish Digital Innovations Pvt Ltd.",
+    "jobTitle": "SOFTWARE TESTER",
+    "location": "Infopark",
+    "directJobLink": "https://www.yellowfish.in/careers.html",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.zealogics.com/careers",
+    "titleKey": "zealogicsitsolutionspvtltd:::useracceptancetesterii",
+    "fingerprint": "https://www.zealogics.com/careers",
+    "companyName": "Zealogics IT Solutions Pvt Ltd",
+    "jobTitle": "User Acceptance Tester II",
+    "location": "Infopark",
+    "directJobLink": "https://www.zealogics.com/careers",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://www.zyxware.com/careers",
+    "titleKey": "zyxwaretechnologiespltd:::seniorsoftwaretestengineersst28102101",
+    "fingerprint": "https://www.zyxware.com/careers",
+    "companyName": "Zyxware Technologies (P) Ltd",
+    "jobTitle": "Senior Software Test Engineer - SST28102101",
+    "location": "Technopark",
+    "directJobLink": "https://www.zyxware.com/careers",
+    "firstSeen": "2026-11-26T20:46:01.136Z"
+  }
+]
