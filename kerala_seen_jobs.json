@@ -218,5 +218,75 @@
     "location": "Technopark",
     "directJobLink": "https://www.zyxware.com/careers",
     "firstSeen": "2026-11-26T20:46:01.136Z"
+  },
+  {
+    "urlKey": "https://aufaittechnologies.com/careers",
+    "titleKey": "aufaittechnologiespvtltd:::qaleadmidlevel",
+    "fingerprint": "https://aufaittechnologies.com/careers",
+    "companyName": "Aufait Technologies Pvt Ltd",
+    "jobTitle": "QA Lead – Mid-Level",
+    "location": "Cyberpark Kozhikode",
+    "directJobLink": "https://aufaittechnologies.com/careers/",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://kefitech.com/career",
+    "titleKey": "kefitechsolutionspltd:::testmanagerbanking",
+    "fingerprint": "https://kefitech.com/career",
+    "companyName": "Kefi Tech Solutions (P) Ltd",
+    "jobTitle": "Test Manager – Banking",
+    "location": "Technopark",
+    "directJobLink": "https://kefitech.com/career/",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://www.playspots.in/careers",
+    "titleKey": "playspots:::softwaretester",
+    "fingerprint": "https://www.playspots.in/careers",
+    "companyName": "PlaySpots",
+    "jobTitle": "Software Tester",
+    "location": "UL CyberPark",
+    "directJobLink": "https://www.playspots.in/careers/",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://simplogics.com/careers",
+    "titleKey": "simplogicssolutionspltd:::automationengineer",
+    "fingerprint": "https://simplogics.com/careers",
+    "companyName": "Simplogics Solutions (P) Ltd",
+    "jobTitle": "Automation Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://simplogics.com/careers/",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://techfriar.com/jobs",
+    "titleKey": "techfriartechnologies:::tester",
+    "fingerprint": "https://techfriar.com/jobs",
+    "companyName": "Techfriar Technologies",
+    "jobTitle": "Tester",
+    "location": "Infopark",
+    "directJobLink": "https://techfriar.com/jobs/",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://www.testingmavens.com/careers",
+    "titleKey": "testingmavenssoftwarepvtltd:::seniorqualityanalyst",
+    "fingerprint": "https://www.testingmavens.com/careers",
+    "companyName": "Testing Mavens Software Pvt Ltd",
+    "jobTitle": "Senior Quality Analyst",
+    "location": "Infopark",
+    "directJobLink": "https://www.testingmavens.com/careers",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://www.thomsuninfocare.com/careers",
+    "titleKey": "thomsuninfocarellp:::softwaretesterqa",
+    "fingerprint": "https://www.thomsuninfocare.com/careers",
+    "companyName": "Thomsun Infocare LLP",
+    "jobTitle": "Software Tester (QA)",
+    "location": "Infopark",
+    "directJobLink": "https://www.thomsuninfocare.com/careers/",
+    "firstSeen": "2026-11-27T13:17:23.593Z"
   }
 ]
