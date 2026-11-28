@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Razorpay",
+    "careersUrl": "https://razorpay.com/jobs/",
+    "ats": "greenhouse",
+    "boardToken": "razorpaysoftwareprivatelimited"
+  },
+  {
+    "name": "Meesho",
+    "careersUrl": "https://www.meesho.io/jobs",
+    "ats": "lever",
+    "boardToken": "meesho"
+  },
+  {
+    "name": "Groww",
+    "careersUrl": "https://groww.in/careers",
+    "ats": "greenhouse",
+    "boardToken": "groww"
+  },
+  {
+    "name": "CRED",
+    "careersUrl": "https://careers.cred.club/",
+    "ats": "lever",
+    "boardToken": "cred"
+  },
+  {
+    "name": "Zeta",
+    "careersUrl": "https://www.zeta.tech/careers",
+    "ats": "lever",
+    "boardToken": "zeta"
+  },
+  {
+    "name": "Hevo Data",
+    "careersUrl": "https://hevodata.com/careers/",
+    "ats": "lever",
+    "boardToken": "hevodata"
+  },
+  {
+    "name": "UptimeAI",
+    "careersUrl": "https://www.uptimeai.com/careers",
+    "ats": "ashby",
+    "boardToken": "uptimeai"
+  },
+  {
+    "name": "Meraki Labs",
+    "careersUrl": "https://www.merakilabs.com/careers",
+    "ats": "ashby",
+    "boardToken": "meraki-labs"
+  },
+  {
+    "name": "Ciroos",
+    "careersUrl": "https://www.ciroos.ai/careers",
+    "ats": "ashby",
+    "boardToken": "ciroos"
+  },
+  {
+    "name": "Headout",
+    "careersUrl": "https://www.headout.com/careers/",
+    "ats": "ashby",
+    "boardToken": "headout"
+  },
+  {
+    "name": "Observe.AI",
+    "careersUrl": "https://www.observe.ai/careers",
+    "ats": "greenhouse",
+    "boardToken": "observeai"
+  },
+  {
+    "name": "Atlan",
+    "careersUrl": "https://atlan.com/careers/",
+    "ats": "ashby",
+    "boardToken": "atlan"
+  },
+  {
+    "name": "DevRev",
+    "careersUrl": "https://devrev.ai/careers",
+    "ats": "greenhouse",
+    "boardToken": "devrev"
+  },
+  {
+    "name": "HighLevel",
+    "careersUrl": "https://www.gohighlevel.com/careers",
+    "ats": "lever",
+    "boardToken": "gohighlevel"
+  },
+  {
+    "name": "FamPay",
+    "careersUrl": "https://fampay.in/careers",
+    "ats": "lever",
+    "boardToken": "fampay"
+  },
+  {
+    "name": "Pocket FM",
+    "careersUrl": "https://pocketfm.com/careers",
+    "ats": "lever",
+    "boardToken": "pocketfm"
+  },
+  {
+    "name": "CommerceIQ",
+    "careersUrl": "https://www.commerceiq.ai/careers",
+    "ats": "greenhouse",
+    "boardToken": "commerceiq"
+  },
+  {
+    "name": "Mindtickle",
+    "careersUrl": "https://www.mindtickle.com/careers/",
+    "ats": "lever",
+    "boardToken": "mindtickle"
+  },
+  {
+    "name": "Quince",
+    "careersUrl": "https://www.quince.com/careers",
+    "ats": "greenhouse",
+    "boardToken": "quince"
+  },
+  {
+    "name": "Stripe",
+    "careersUrl": "https://stripe.com/jobs",
+    "ats": "greenhouse",
+    "boardToken": "stripe"
+  },
+  {
+    "name": "Rubrik",
+    "careersUrl": "https://www.rubrik.com/company/careers",
+    "ats": "greenhouse",
+    "boardToken": "rubrik"
+  },
+  {
+    "name": "Glean",
+    "careersUrl": "https://www.glean.com/careers",
+    "ats": "greenhouse",
+    "boardToken": "gleanwork"
+  },
+  {
+    "name": "Databricks",
+    "careersUrl": "https://www.databricks.com/company/careers",
+    "ats": "greenhouse",
+    "boardToken": "databricks"
+  },
+  {
+    "name": "Zscaler",
+    "careersUrl": "https://www.zscaler.com/careers",
+    "ats": "greenhouse",
+    "boardToken": "zscaler"
+  },
+  {
+    "name": "MongoDB",
+    "careersUrl": "https://www.mongodb.com/careers",
+    "ats": "greenhouse",
+    "boardToken": "mongodb"
+  },
+  {
+    "name": "Elastic",
+    "careersUrl": "https://www.elastic.co/about/careers",
+    "ats": "greenhouse",
+    "boardToken": "elastic"
+  },
+  {
+    "name": "Druva",
+    "careersUrl": "https://www.druva.com/about/careers",
+    "ats": "greenhouse",
+    "boardToken": "druva"
+  },
+  {
+    "name": "Figma",
+    "careersUrl": "https://www.figma.com/careers/",
+    "ats": "greenhouse",
+    "boardToken": "figma"
+  },
+  {
+    "name": "Slice",
+    "careersUrl": "https://www.sliceit.com/careers",
+    "ats": "greenhouse",
+    "boardToken": "slice"
+  },
+  {
+    "name": "Navi",
+    "careersUrl": "https://navi.com/careers",
+    "ats": "ashby",
+    "boardToken": "navi"
+  }
+]
