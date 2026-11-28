@@ -2,6 +2,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
+const { sendTelegramAlert } = require('./telegramHelper.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'kerala_companies.json');
@@ -1151,6 +1152,16 @@ async function runKeralaScan() {
   // 4. Update root kerala_seen_jobs.json
   fs.writeFileSync(SEEN_JOBS_FILE, JSON.stringify(seenJobs, null, 2), 'utf8');
   console.log(`Updated seen jobs repository: ${SEEN_JOBS_FILE} (${seenJobs.length} tracked jobs)`);
+
+  // 5. Send instant Telegram alert if new roles or errors were encountered
+  const reportUrl = `https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/KERALA_ROLES_${dateKey}.md`;
+  await sendTelegramAlert({
+    stateName: 'Kerala',
+    dateStr: dateKey,
+    newJobs: brandNewJobs,
+    errors: runErrors,
+    reportUrl
+  });
 
   const elapsedSec = Math.round((Date.now() - startTime) / 1000);
   console.log(`\n🏁 Kerala QA Scan completed in ${elapsedSec}s (${(elapsedSec / 60).toFixed(1)} mins).`);
