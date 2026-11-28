@@ -288,5 +288,45 @@
     "location": "Infopark",
     "directJobLink": "https://www.thomsuninfocare.com/careers/",
     "firstSeen": "2026-11-27T13:17:23.593Z"
+  },
+  {
+    "urlKey": "https://cloudq.net/careers",
+    "titleKey": "cloudqitservicespltd:::softwarequalityassuranceanalysttester",
+    "fingerprint": "https://cloudq.net/careers",
+    "companyName": "CloudQ IT Services (P) Ltd",
+    "jobTitle": "Software Quality Assurance Analyst/ Tester",
+    "location": "Technopark",
+    "directJobLink": "https://cloudq.net/careers/",
+    "firstSeen": "2026-11-28T12:26:12.258Z"
+  },
+  {
+    "urlKey": "https://www.xilligence.com/careers",
+    "titleKey": "xilligence:::mobilebankingtestengineer",
+    "fingerprint": "https://www.xilligence.com/careers",
+    "companyName": "Xilligence",
+    "jobTitle": "Mobile Banking _Test Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://www.xilligence.com/careers/",
+    "firstSeen": "2026-11-28T12:26:12.258Z"
+  },
+  {
+    "urlKey": "https://www.instagram.com/p/DVOJBrWk-11",
+    "titleKey": "notspecified:::qaengineer",
+    "fingerprint": "https://www.instagram.com/p/DVOJBrWk-11",
+    "companyName": "Not specified",
+    "jobTitle": "QA Engineer",
+    "location": "Kochi",
+    "directJobLink": "https://www.instagram.com/p/DVOJBrWk-11",
+    "firstSeen": "2026-11-28T12:26:12.258Z"
+  },
+  {
+    "urlKey": "https://qajobsindia.com/daily-qa-jobs",
+    "titleKey": "websenor:::salesforceqaengineer",
+    "fingerprint": "https://qajobsindia.com/daily-qa-jobs",
+    "companyName": "Websenor",
+    "jobTitle": "Salesforce QA Engineer",
+    "location": "Remote",
+    "directJobLink": "https://qajobsindia.com/daily-qa-jobs",
+    "firstSeen": "2026-11-28T12:26:12.258Z"
   }
 ]
