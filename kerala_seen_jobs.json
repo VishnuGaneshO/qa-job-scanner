@@ -328,5 +328,15 @@
     "location": "Remote",
     "directJobLink": "https://qajobsindia.com/daily-qa-jobs",
     "firstSeen": "2026-11-28T12:26:12.258Z"
+  },
+  {
+    "urlKey": "https://pickyassist.in/careers",
+    "titleKey": "pickyassistpltd:::qaengineer",
+    "fingerprint": "https://pickyassist.in/careers",
+    "companyName": "Picky Assist (P) Ltd",
+    "jobTitle": "QA Engineer",
+    "location": "Technopark",
+    "directJobLink": "https://pickyassist.in/careers",
+    "firstSeen": "2026-11-29T12:39:10.903Z"
   }
 ]
