@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert } = require('./telegramHelper.js');
-const { cleanupOldResults } = require('./cleanupHelper.js');
+const { cleanupOldResults, pruneExpiredSeenJobs } = require('./cleanupHelper.js');
 const { isCompanyIgnored, isUrlIgnored, shouldIgnoreJob } = require('./appliedFilter.js');
+const { isBlockedJobTitle, isExperienceMatch } = require('./filterHelpers.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'kerala_companies.json');
@@ -49,50 +50,11 @@ const TAVILY_SEARCH_QUERIES = [
 // Pre-filter regex for Phase 1 Playwright scanner
 const QA_PREFILTER_REGEX = /\b(QA|Quality\s+Analyst|Quality\s+Assurance|Software\s+Tester|Test\s+Engineer|Tester|Testing|SDET|Automation\s+Engineer|Selenium|Playwright|Cypress|Test\s+Automation)\b/i;
 
-// Strict blocked terms for junior and non-software automation roles
-const BLOCKED_TITLE_KEYWORDS = [
-  'junior',
-  'jr.',
-  'jr ',
-  'intern',
-  'trainee',
-  'fresher',
-  'entry level',
-  'entry-level',
-  'graduate',
-  'vehicle',
-  'automotive',
-  'mechanical',
-  'plc',
-  'scada',
-  'industrial automation',
-  'hardware test',
-  'embedded'
-];
-
 /**
  * Returns today's date in IST formatted as YYYY-MM-DD.
  */
 function getIstDateKey() {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-}
-
-/**
- * Strict JavaScript post-filter on jobTitle (case-insensitive).
- * Drops any title matching junior, entry-level, intern, trainee, or non-software automation (vehicle, mechanical, plc, etc.).
- */
-function isBlockedJobTitle(jobTitle) {
-  if (!jobTitle) return true;
-  const lower = String(jobTitle).toLowerCase().trim();
-  for (const term of BLOCKED_TITLE_KEYWORDS) {
-    if (lower.includes(term)) {
-      return true;
-    }
-  }
-  if (/\bjr\b/i.test(lower)) {
-    return true;
-  }
-  return false;
 }
 
 /**
@@ -205,55 +167,6 @@ function extractRelevantJdText(fullText, maxChars = MAX_TEXT_CHARS) {
     result = fullText.slice(0, maxChars);
   }
   return result.slice(0, maxChars);
-}
-
-/**
- * Strict JavaScript Experience & Role Filter for a candidate with 4 years and 5 months experience.
- * - REJECT if title matches blocked non-software terms (vehicle, mechanical, plc, etc.)
- * - REJECT if title indicates junior, intern, trainee, or fresher
- * - REJECT if minYears !== null && minYears >= 5 (excludes 5+, 5-8, 6+, etc.)
- * - REJECT if maxYears !== null && maxYears <= 2 (excludes fresher, intern, 0-2 years)
- * - ACCEPT if minYears <= 4 && (maxYears === null || maxYears >= 4) (e.g. 4-7, 2-8, 3-5, 3+, 4+)
- * - ACCEPT if both minYears and maxYears are null (unstated), unless title indicates intern/fresher
- */
-function isExperienceMatch(job) {
-  const title = job.jobTitle || '';
-
-  // 1. Strict filter against junior and non-software automation roles
-  if (isBlockedJobTitle(title)) {
-    return false;
-  }
-
-  const min = (typeof job.minYears === 'number' && !isNaN(job.minYears)) ? job.minYears : null;
-  const max = (typeof job.maxYears === 'number' && !isNaN(job.maxYears)) ? job.maxYears : null;
-
-  // 2. REJECT if minYears >= 5
-  if (min !== null && min >= 5) {
-    return false;
-  }
-
-  // 3. REJECT if maxYears <= 2
-  if (max !== null && max <= 2) {
-    return false;
-  }
-
-  // 4. ACCEPT if minYears <= 4 and (maxYears === null || maxYears >= 4)
-  if (min !== null && min <= 4) {
-    if (max === null || max >= 4) {
-      return true;
-    }
-    return false;
-  }
-
-  // 5. If minYears is unstated (null):
-  if (min === null) {
-    if (max === null) {
-      return true;
-    }
-    return max >= 4;
-  }
-
-  return false;
 }
 
 /**
@@ -1119,6 +1032,8 @@ async function runKeralaScan() {
       seenJobs = [];
     }
   }
+
+  seenJobs = pruneExpiredSeenJobs(seenJobs, dateKey, 60).activeSeenJobs;
 
   const seenFingerprints = new Set();
   for (const item of seenJobs) {

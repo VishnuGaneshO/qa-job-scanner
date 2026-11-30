@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_RETENTION_DAYS = 7;
+const DEFAULT_SEEN_EXPIRY_DAYS = 60;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
@@ -112,9 +113,88 @@ function cleanupOldResults(resultsDir, todayDateStr = getIstDateKey(), maxAgeDay
   return { deletedFiles, keptFiles };
 }
 
+/**
+ * Extracts a YYYY-MM-DD IST date key from an ISO timestamp or YYYY-MM-DD string.
+ * Returns null if the input cannot be parsed as a valid date.
+ */
+function extractIstDateKeyFromRecorded(rawDate) {
+  if (!rawDate) return null;
+  const str = String(rawDate).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return parseIsoDateUtcMs(str) !== null ? str : null;
+  }
+  const parsed = new Date(str);
+  if (isNaN(parsed.getTime())) {
+    return null;
+  }
+  return getIstDateKey(parsed);
+}
+
+/**
+ * Prunes seen_jobs entries strictly older than maxAgeDays compared to today's IST date.
+ * Legacy entries missing firstSeen/seenAt (or with invalid dates) are stamped with today's IST date.
+ *
+ * @param {Array<Object>} seenJobs - Array of seen job entries
+ * @param {string} [todayDateStr] - Reference IST date string (YYYY-MM-DD)
+ * @param {number} [maxAgeDays=60] - Expiry window in days
+ * @returns {{ activeSeenJobs: Array<Object>, prunedCount: number, stampedCount: number }}
+ */
+function pruneExpiredSeenJobs(seenJobs, todayDateStr = getIstDateKey(), maxAgeDays = DEFAULT_SEEN_EXPIRY_DAYS) {
+  if (!Array.isArray(seenJobs)) {
+    return { activeSeenJobs: [], prunedCount: 0, stampedCount: 0 };
+  }
+
+  const todayUtcMs = parseIsoDateUtcMs(todayDateStr);
+  if (todayUtcMs === null) {
+    console.warn(`⚠️ [Seen Jobs] Invalid reference IST date "${todayDateStr}". Skipping expiry pruning.`);
+    return { activeSeenJobs: seenJobs, prunedCount: 0, stampedCount: 0 };
+  }
+
+  const activeSeenJobs = [];
+  let prunedCount = 0;
+  let stampedCount = 0;
+
+  for (const item of seenJobs) {
+    if (!item || typeof item !== 'object') continue;
+
+    const rawRecorded = item.firstSeen || item.seenAt;
+    const entryDateKey = extractIstDateKeyFromRecorded(rawRecorded);
+
+    if (!entryDateKey) {
+      stampedCount++;
+      activeSeenJobs.push({
+        ...item,
+        firstSeen: todayDateStr
+      });
+      continue;
+    }
+
+    const entryUtcMs = parseIsoDateUtcMs(entryDateKey);
+    const ageDays = Math.floor((todayUtcMs - entryUtcMs) / MS_PER_DAY);
+
+    if (ageDays > maxAgeDays) {
+      prunedCount++;
+    } else {
+      activeSeenJobs.push(item);
+    }
+  }
+
+  if (prunedCount > 0) {
+    console.log(`🧹 [Seen Jobs] Pruned ${prunedCount} expired entry/entries strictly older than ${maxAgeDays} days.`);
+  }
+  if (stampedCount > 0) {
+    console.log(`🏷️ [Seen Jobs] Stamped ${stampedCount} legacy entry/entries missing a date with ${todayDateStr}.`);
+  }
+
+  return { activeSeenJobs, prunedCount, stampedCount };
+}
+
 module.exports = {
   cleanupOldResults,
+  pruneExpiredSeenJobs,
+  extractIstDateKeyFromRecorded,
   parseIsoDateUtcMs,
   getIstDateKey,
-  DEFAULT_RETENTION_DAYS
+  DEFAULT_RETENTION_DAYS,
+  DEFAULT_SEEN_EXPIRY_DAYS
 };

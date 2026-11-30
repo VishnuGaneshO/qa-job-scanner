@@ -1,0 +1,57 @@
+name: Monthly Kerala Companies Refresh
+
+on:
+  schedule:
+    - cron: '41 0 1 * *' # 6:11 AM IST on the 1st of every month (00:41 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium with system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Rebuild Kerala IT park companies directory
+        run: node buildKeralaCompanies.js
+
+      - name: Validate kerala_companies.json safety guard
+        run: |
+          node -e "
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('kerala_companies.json', 'utf8'));
+            if (!Array.isArray(data) || data.length < 50) {
+              console.error('Safety guard failed: expected >= 50 companies, got ' + (Array.isArray(data) ? data.length : typeof data));
+              process.exit(1);
+            }
+            console.log('Safety guard passed: ' + data.length + ' companies validated.');
+          "
+
+      - name: Commit and push refreshed kerala_companies.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add kerala_companies.json
+          if git diff --staged --quiet; then
+            echo "No changes in kerala_companies.json."
+          else
+            git commit -m "chore: monthly refresh of Kerala IT park companies [skip ci]"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break || sleep 5; done
+          fi

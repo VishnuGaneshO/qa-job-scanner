@@ -2,8 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert } = require('./telegramHelper.js');
-const { cleanupOldResults, getIstDateKey } = require('./cleanupHelper.js');
+const { cleanupOldResults, pruneExpiredSeenJobs, getIstDateKey } = require('./cleanupHelper.js');
 const { isCompanyIgnored, isUrlIgnored, shouldIgnoreJob } = require('./appliedFilter.js');
+const { isBlockedJobTitle, isQaTitleCandidate, isExperienceMatch } = require('./filterHelpers.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'bangalore_companies.json');
@@ -65,30 +66,6 @@ const THIRD_PARTY_ATS_DOMAINS = [
   'instahyre.com',
   'cutshort.io',
   'hirist.tech'
-];
-
-// Local pre-filter regex for QA/Testing job titles
-const QA_TITLE_REGEX = /\b(qa|qae|quality|test|tester|testing|sdet|automation)\b/i;
-
-// Strict blocked terms for junior and non-software automation roles
-const BLOCKED_TITLE_KEYWORDS = [
-  'junior',
-  'jr.',
-  'jr ',
-  'intern',
-  'trainee',
-  'fresher',
-  'entry level',
-  'entry-level',
-  'graduate',
-  'vehicle',
-  'automotive',
-  'mechanical',
-  'plc',
-  'scada',
-  'industrial automation',
-  'hardware test',
-  'embedded'
 ];
 
 // Non-India regions used to reject non-India remote postings
@@ -202,32 +179,6 @@ function resolveOfficialApplyLink({ companyCareersUrl, atsJobUrl, extractedOffic
 }
 
 /**
- * Strict JavaScript post-filter on jobTitle (case-insensitive).
- */
-function isBlockedJobTitle(jobTitle) {
-  if (!jobTitle) return true;
-  const lower = String(jobTitle).toLowerCase().trim();
-  for (const term of BLOCKED_TITLE_KEYWORDS) {
-    if (lower.includes(term)) {
-      return true;
-    }
-  }
-  if (/\bjr\b/i.test(lower)) {
-    return true;
-  }
-  return false;
-}
-
-/**
- * Local title pre-filter for Phase 1 ATS jobs BEFORE calling Groq.
- */
-function isQaTitleCandidate(jobTitle) {
-  if (!jobTitle) return false;
-  if (isBlockedJobTitle(jobTitle)) return false;
-  return QA_TITLE_REGEX.test(jobTitle);
-}
-
-/**
  * Strict location filter accepting ONLY Bengaluru, Bangalore, Karnataka, or India Remote.
  * Excludes US/EU/UK/other-city-only roles.
  */
@@ -328,32 +279,6 @@ function extractRelevantJdText(fullText, maxChars = MAX_TEXT_CHARS) {
     result = fullText.slice(0, maxChars);
   }
   return result.slice(0, maxChars);
-}
-
-/**
- * Strict JavaScript Experience & Role Filter for a candidate with 4 years and 5 months experience.
- */
-function isExperienceMatch(job) {
-  const title = job.jobTitle || '';
-  if (isBlockedJobTitle(title)) {
-    return false;
-  }
-
-  const min = (typeof job.minYears === 'number' && !isNaN(job.minYears)) ? job.minYears : null;
-  const max = (typeof job.maxYears === 'number' && !isNaN(job.maxYears)) ? job.maxYears : null;
-
-  if (min !== null && min >= 5) return false;
-  if (max !== null && max <= 2) return false;
-
-  if (min !== null && min <= 4) {
-    return max === null || max >= 4;
-  }
-
-  if (min === null) {
-    return max === null || max >= 4;
-  }
-
-  return false;
 }
 
 /**
@@ -1219,6 +1144,8 @@ async function runBangaloreScan() {
       seenJobs = [];
     }
   }
+
+  seenJobs = pruneExpiredSeenJobs(seenJobs, dateKey, 60).activeSeenJobs;
 
   const seenFingerprints = new Set();
   for (const item of seenJobs) {

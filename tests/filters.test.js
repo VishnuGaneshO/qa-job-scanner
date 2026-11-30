@@ -1,0 +1,142 @@
+const { describe, it, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const {
+  isExperienceMatch,
+  isBlockedJobTitle,
+  isQaTitleCandidate
+} = require('../filterHelpers.js');
+const {
+  reloadAppliedConfig,
+  isCompanyIgnored,
+  isUrlIgnored,
+  shouldIgnoreJob
+} = require('../appliedFilter.js');
+const { pruneExpiredSeenJobs } = require('../cleanupHelper.js');
+
+describe('Experience Filter (isExperienceMatch)', () => {
+  it('accepts 4-7 years, 2-8 years, 3-5 years, and unstated experience', () => {
+    assert.equal(isExperienceMatch({ jobTitle: 'QA Engineer', minYears: 4, maxYears: 7 }), true);
+    assert.equal(isExperienceMatch({ jobTitle: 'QA Engineer', minYears: 2, maxYears: 8 }), true);
+    assert.equal(isExperienceMatch({ jobTitle: 'QA Engineer', minYears: 3, maxYears: 5 }), true);
+    assert.equal(isExperienceMatch({ jobTitle: 'QA Engineer', minYears: null, maxYears: null }), true);
+  });
+
+  it('strictly rejects 5+ years, 6-10 years, and 0-2 years', () => {
+    assert.equal(isExperienceMatch({ jobTitle: 'Lead QA Engineer', minYears: 5, maxYears: null }), false);
+    assert.equal(isExperienceMatch({ jobTitle: 'Senior SDET', minYears: 6, maxYears: 10 }), false);
+    assert.equal(isExperienceMatch({ jobTitle: 'QA Tester', minYears: 0, maxYears: 2 }), false);
+  });
+});
+
+describe('Title Filter (isBlockedJobTitle & isQaTitleCandidate)', () => {
+  it('accepts Quality Analyst, SDET, and Software Test Automation Engineer', () => {
+    assert.equal(isBlockedJobTitle('Quality Analyst'), false);
+    assert.equal(isBlockedJobTitle('SDET'), false);
+    assert.equal(isBlockedJobTitle('Software Test Automation Engineer'), false);
+
+    assert.equal(isQaTitleCandidate('Quality Analyst'), true);
+    assert.equal(isQaTitleCandidate('SDET'), true);
+    assert.equal(isQaTitleCandidate('Software Test Automation Engineer'), true);
+  });
+
+  it('strictly rejects Junior QA, QA Intern, Trainee Tester, Vehicle Automation Engineer, and Embedded Test Engineer', () => {
+    assert.equal(isBlockedJobTitle('Junior QA'), true);
+    assert.equal(isBlockedJobTitle('QA Intern'), true);
+    assert.equal(isBlockedJobTitle('Trainee Tester'), true);
+    assert.equal(isBlockedJobTitle('Vehicle Automation Engineer'), true);
+    assert.equal(isBlockedJobTitle('Embedded Test Engineer'), true);
+
+    assert.equal(isQaTitleCandidate('Junior QA'), false);
+    assert.equal(isQaTitleCandidate('QA Intern'), false);
+    assert.equal(isQaTitleCandidate('Trainee Tester'), false);
+    assert.equal(isQaTitleCandidate('Vehicle Automation Engineer'), false);
+    assert.equal(isQaTitleCandidate('Embedded Test Engineer'), false);
+  });
+});
+
+describe('Applied Filter (appliedFilter.js)', () => {
+  let tmpDir;
+
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'applied-unit-'));
+    const customAppliedPath = path.join(tmpDir, 'applied.json');
+    fs.writeFileSync(
+      customAppliedPath,
+      JSON.stringify({
+        ignoreCompanies: ['UST', 'Mantle Solutions'],
+        ignoreUrls: [
+          'https://Example.COM/careers/senior-qa/?utm_source=tavily&ref=123',
+          'https://jobs.lever.co/acme/abc-123/'
+        ]
+      }),
+      'utf8'
+    );
+    reloadAppliedConfig(customAppliedPath);
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    reloadAppliedConfig();
+  });
+
+  it('performs case-insensitive whole-word matching without false positives on substrings', () => {
+    assert.equal(isCompanyIgnored('UST'), true);
+    assert.equal(isCompanyIgnored('ust'), true);
+    assert.equal(isCompanyIgnored('UST Global'), true);
+    assert.equal(isCompanyIgnored('  mantle   solutions '), true);
+
+    assert.equal(isCompanyIgnored('Trust'), false);
+    assert.equal(isCompanyIgnored('Custom'), false);
+    assert.equal(isCompanyIgnored('Trusted Tech Labs'), false);
+  });
+
+  it('normalizes URLs by lowercasing and stripping trailing slashes and query params', () => {
+    assert.equal(isUrlIgnored('https://example.com/careers/senior-qa'), true);
+    assert.equal(isUrlIgnored('HTTPS://EXAMPLE.COM/careers/senior-qa/'), true);
+    assert.equal(isUrlIgnored('https://jobs.lever.co/acme/abc-123?source=web'), true);
+    assert.equal(isUrlIgnored('https://example.com/careers/other-role'), false);
+
+    assert.equal(
+      shouldIgnoreJob({
+        companyName: 'Trust',
+        directJobUrl: 'https://example.com/careers/senior-qa?foo=bar',
+        sourceUrl: 'https://other.com/job'
+      }),
+      true
+    );
+    assert.equal(
+      shouldIgnoreJob({
+        companyName: 'Custom',
+        directJobUrl: 'https://example.com/careers/other-role',
+        sourceUrl: 'https://other.com/job'
+      }),
+      false
+    );
+  });
+});
+
+describe('Seen Jobs 60-Day Expiry (pruneExpiredSeenJobs)', () => {
+  it('prunes entries strictly older than 60 days and stamps legacy entries missing a date', () => {
+    const entries = [
+      { urlKey: 'old-61d', firstSeen: '2026-09-29T10:00:00.000Z' }, // 62d old vs 2026-11-30
+      { urlKey: 'boundary-60d', firstSeen: '2026-10-01' },          // 60d old -> keep
+      { urlKey: 'recent-5d', seenAt: '2026-11-25T12:00:00.000Z' },  // 5d old -> keep
+      { urlKey: 'legacy-no-date', companyName: 'Legacy Co' }        // missing date -> stamp
+    ];
+
+    const { activeSeenJobs, prunedCount, stampedCount } = pruneExpiredSeenJobs(entries, '2026-11-30', 60);
+    assert.equal(prunedCount, 1);
+    assert.equal(stampedCount, 1);
+    assert.equal(activeSeenJobs.length, 3);
+    assert.equal(activeSeenJobs.some(e => e.urlKey === 'old-61d'), false);
+    assert.equal(activeSeenJobs.some(e => e.urlKey === 'boundary-60d'), true);
+    assert.equal(activeSeenJobs.some(e => e.urlKey === 'recent-5d'), true);
+
+    const legacy = activeSeenJobs.find(e => e.urlKey === 'legacy-no-date');
+    assert.equal(legacy.firstSeen, '2026-11-30');
+  });
+});
