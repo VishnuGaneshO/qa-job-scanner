@@ -4,6 +4,7 @@ const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert } = require('./telegramHelper.js');
 const { cleanupOldResults } = require('./cleanupHelper.js');
+const { isCompanyIgnored, isUrlIgnored, shouldIgnoreJob } = require('./appliedFilter.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'kerala_companies.json');
@@ -957,11 +958,22 @@ async function runKeralaScan() {
   }
 
   const allCompanies = JSON.parse(fs.readFileSync(COMPANIES_FILE, 'utf8'));
-  const companies = limit ? allCompanies.slice(0, limit) : allCompanies;
+  const limitedCompanies = limit ? allCompanies.slice(0, limit) : allCompanies;
+  let appliedSkippedCount = 0;
+
+  const companies = [];
+  for (const comp of limitedCompanies) {
+    if (isCompanyIgnored(comp.name)) {
+      appliedSkippedCount++;
+      console.log(`  [Applied Filter] 🚫 Skipping ignored company in Phase 1: ${comp.name}`);
+    } else {
+      companies.push(comp);
+    }
+  }
   const totalParkCompanies = companies.length;
 
   console.log(`Loaded ${allCompanies.length} companies from ${path.basename(COMPANIES_FILE)}.`);
-  console.log(`Scanning: ${totalParkCompanies} companies (Concurrency: ${CONCURRENCY})...\n`);
+  console.log(`Scanning: ${totalParkCompanies} companies (${appliedSkippedCount} skipped via applied.json, Concurrency: ${CONCURRENCY})...\n`);
 
   const phase1Jobs = [];
   const browser = await chromium.launch({
@@ -1040,9 +1052,24 @@ async function runKeralaScan() {
 
     for (let i = 0; i < uniqueCandidates.length; i++) {
       const candidate = uniqueCandidates[i];
+      if (isUrlIgnored(candidate.url)) {
+        appliedSkippedCount++;
+        console.log(`[Web Discovery] [${i + 1}/${uniqueCandidates.length}] 🚫 Skipped ignored URL (applied.json): ${candidate.url}`);
+        continue;
+      }
+
       const verifiedJob = await verifyDiscoveryCandidateWithGroq(candidate, i + 1, uniqueCandidates.length, runErrors);
       if (verifiedJob) {
-        phase2Jobs.push(verifiedJob);
+        if (shouldIgnoreJob({
+          companyName: verifiedJob.companyName,
+          directJobUrl: verifiedJob.directJobLink,
+          sourceUrl: candidate.url
+        })) {
+          appliedSkippedCount++;
+          console.log(`[Web Discovery] [${i + 1}/${uniqueCandidates.length}] 🚫 Filtered out via applied.json: ${verifiedJob.companyName} - ${verifiedJob.jobTitle}`);
+        } else {
+          phase2Jobs.push(verifiedJob);
+        }
       }
     }
 
@@ -1053,7 +1080,18 @@ async function runKeralaScan() {
   // COMBINE & DEDUPLICATE CURRENT RUN OPENINGS
   // =========================================================================
   console.log(`\n================== MERGING & DELTA FILTERING ==================`);
-  const combinedCurrentJobs = [...phase1Jobs, ...phase2Jobs];
+  const combinedCurrentJobs = [...phase1Jobs, ...phase2Jobs].filter(job => {
+    if (shouldIgnoreJob({
+      companyName: job.companyName,
+      directJobUrl: job.directJobLink,
+      sourceUrl: job.directJobLink
+    })) {
+      appliedSkippedCount++;
+      return false;
+    }
+    return true;
+  });
+  console.log(`🚫 Skipped ${appliedSkippedCount} item(s) via applied.json ignore filter.`);
   console.log(`Total confirmed openings from Phase 1 + Phase 2: ${combinedCurrentJobs.length}`);
 
   const dedupedCurrentJobs = [];

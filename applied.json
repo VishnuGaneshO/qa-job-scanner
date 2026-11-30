@@ -1,0 +1,11 @@
+{
+  "ignoreCompanies": [
+    "Mantle Solutions",
+    "UST",
+    "TCS",
+    "Tata Consultancy Services",
+    "Zyxware Technologies",
+    "Terrific Minds"
+  ],
+  "ignoreUrls": []
+}

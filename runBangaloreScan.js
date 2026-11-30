@@ -3,6 +3,7 @@ const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert } = require('./telegramHelper.js');
 const { cleanupOldResults, getIstDateKey } = require('./cleanupHelper.js');
+const { isCompanyIgnored, isUrlIgnored, shouldIgnoreJob } = require('./appliedFilter.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'bangalore_companies.json');
@@ -1049,19 +1050,37 @@ async function runBangaloreScan() {
   const companyCareersMap = new Map(
     allCompanies.map(c => [(c.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''), c.careersUrl])
   );
-  const companies = limit ? allCompanies.slice(0, limit) : allCompanies;
+  const limitedCompanies = limit ? allCompanies.slice(0, limit) : allCompanies;
+  let appliedSkippedCount = 0;
+
+  const companies = [];
+  for (const comp of limitedCompanies) {
+    if (isCompanyIgnored(comp.name)) {
+      appliedSkippedCount++;
+      console.log(`  [Applied Filter] 🚫 Skipping ignored company in Phase 1: ${comp.name}`);
+    } else {
+      companies.push(comp);
+    }
+  }
   const totalCompaniesChecked = companies.length;
 
-  console.log(`Loaded ${allCompanies.length} companies from ${path.basename(COMPANIES_FILE)}. Scanning ${totalCompaniesChecked}...\n`);
+  console.log(`Loaded ${allCompanies.length} companies from ${path.basename(COMPANIES_FILE)}. Scanning ${totalCompaniesChecked} (${appliedSkippedCount} skipped via applied.json)...\n`);
 
   const prefilteredAtsCandidates = [];
   const boardResults = await Promise.all(
     companies.map(async (comp) => {
       const jobs = await fetchAtsBoardJobs(comp, runErrors);
-      const localMatches = jobs.filter(j =>
-        isQaTitleCandidate(j.title) &&
-        isBangaloreOrIndiaRemote(j.location, j)
-      );
+      const localMatches = jobs.filter(j => {
+        if (!isQaTitleCandidate(j.title) || !isBangaloreOrIndiaRemote(j.location, j)) {
+          return false;
+        }
+        if (isUrlIgnored(j.atsJobUrl)) {
+          appliedSkippedCount++;
+          console.log(`  [Applied Filter] 🚫 Skipping ignored ATS URL in Phase 1: ${j.atsJobUrl}`);
+          return false;
+        }
+        return true;
+      });
       console.log(`  [${comp.ats.toUpperCase()}] ${comp.name}: ${jobs.length} total jobs -> ${localMatches.length} Bangalore/India-Remote QA candidates`);
       return localMatches;
     })
@@ -1128,15 +1147,31 @@ async function runBangaloreScan() {
     console.log(`\nFound ${uniqueCandidates.length} unique candidate URLs from Tavily discovery.\n`);
 
     for (let i = 0; i < uniqueCandidates.length; i++) {
+      const candidate = uniqueCandidates[i];
+      if (isUrlIgnored(candidate.url)) {
+        appliedSkippedCount++;
+        console.log(`[Phase 2] [${i + 1}/${uniqueCandidates.length}] 🚫 Skipped ignored URL (applied.json): ${candidate.url}`);
+        continue;
+      }
+
       const verifiedJob = await verifyDiscoveryCandidateWithGroq(
-        uniqueCandidates[i],
+        candidate,
         i + 1,
         uniqueCandidates.length,
         runErrors,
         companyCareersMap
       );
       if (verifiedJob) {
-        phase2Jobs.push(verifiedJob);
+        if (shouldIgnoreJob({
+          companyName: verifiedJob.companyName,
+          directJobUrl: verifiedJob.directJobLink,
+          sourceUrl: candidate.url
+        })) {
+          appliedSkippedCount++;
+          console.log(`[Phase 2] [${i + 1}/${uniqueCandidates.length}] 🚫 Filtered out via applied.json: ${verifiedJob.companyName} - ${verifiedJob.jobTitle}`);
+        } else {
+          phase2Jobs.push(verifiedJob);
+        }
       }
     }
 
@@ -1147,7 +1182,18 @@ async function runBangaloreScan() {
   // MERGE, DEDUPLICATE & DELTA FILTER
   // =========================================================================
   console.log(`\n================== MERGING & DELTA FILTERING ==================`);
-  const combinedCurrentJobs = [...phase1Jobs, ...phase2Jobs];
+  const combinedCurrentJobs = [...phase1Jobs, ...phase2Jobs].filter(job => {
+    if (shouldIgnoreJob({
+      companyName: job.companyName,
+      directJobUrl: job.directJobLink,
+      sourceUrl: job.atsJobUrl || job.underlyingUrl
+    })) {
+      appliedSkippedCount++;
+      return false;
+    }
+    return true;
+  });
+  console.log(`🚫 Skipped ${appliedSkippedCount} item(s) via applied.json ignore filter.`);
   console.log(`Total confirmed openings from Phase 1 + Phase 2: ${combinedCurrentJobs.length}`);
 
   const dedupedCurrentJobs = [];
