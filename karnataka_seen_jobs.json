@@ -177,5 +177,34 @@
     "directJobLink": "https://jobs.lever.co/endpointclinical/7cfe0d10-e1be-4819-9e27-34e7532b495f",
     "atsJobUrl": "https://jobs.lever.co/endpointclinical/7cfe0d10-e1be-4819-9e27-34e7532b495f",
     "firstSeen": "2026-11-29T12:53:16.754Z"
+  },
+  {
+    "urlKey": "https://jobs.ashbyhq.com/ciroos/764089fc-56db-436b-a9c0-02a1e4f4fea7",
+    "titleKey": "ciroos:::qaautomationengineercloudinfrastructure",
+    "fingerprint": "https://jobs.ashbyhq.com/ciroos/764089fc-56db-436b-a9c0-02a1e4f4fea7",
+    "companyName": "Ciroos",
+    "jobTitle": "QA Automation Engineer - Cloud & Infrastructure",
+    "location": "Bengaluru",
+    "matchScore": 30,
+    "matchingSkills": [
+      "API",
+      "Azure"
+    ],
+    "directJobLink": "https://www.ciroos.ai/careers",
+    "atsJobUrl": "https://jobs.ashbyhq.com/ciroos/764089fc-56db-436b-a9c0-02a1e4f4fea7",
+    "firstSeen": "2026-11-30T14:46:40.659Z"
+  },
+  {
+    "urlKey": "https://job-boards.greenhouse.io/zscaler/jobs/5271592007",
+    "titleKey": "zscaler:::principalsoftwaredevelopmentengineerqanetworking",
+    "fingerprint": "https://job-boards.greenhouse.io/zscaler/jobs/5271592007",
+    "companyName": "Zscaler",
+    "jobTitle": "Principal Software Development Engineer - QA + Networking",
+    "location": "Bengaluru / Bangalore / Karnataka",
+    "matchScore": 30,
+    "matchingSkills": [],
+    "directJobLink": "https://www.zscaler.com/careers",
+    "atsJobUrl": "https://job-boards.greenhouse.io/zscaler/jobs/5271592007",
+    "firstSeen": "2026-11-30T14:46:40.659Z"
   }
 ]
