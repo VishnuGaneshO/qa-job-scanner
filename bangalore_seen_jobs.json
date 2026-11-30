@@ -206,5 +206,82 @@
     "directJobLink": "https://www.zscaler.com/careers",
     "atsJobUrl": "https://job-boards.greenhouse.io/zscaler/jobs/5271592007",
     "firstSeen": "2026-11-30T14:46:40.659Z"
+  },
+  {
+    "urlKey": "https://www.fivetran.com/careers/job?gh_jid=7868591003",
+    "titleKey": "fivetran:::seniorsoftwaredevelopmentengineerintestdatabaseautomation",
+    "fingerprint": "https://www.fivetran.com/careers/job?gh_jid=7868591003",
+    "companyName": "Fivetran",
+    "jobTitle": "Senior Software Development Engineer in Test, Database Automation",
+    "location": "Bengaluru",
+    "directJobLink": "https://www.fivetran.com/careers/job?gh_jid=7868591003",
+    "atsJobUrl": "https://www.fivetran.com/careers/job?gh_jid=7868591003",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
+  },
+  {
+    "urlKey": "https://www.fivetran.com/careers/job?gh_jid=7798462003",
+    "titleKey": "fivetran:::softwaredevelopmentengineerintestii",
+    "fingerprint": "https://www.fivetran.com/careers/job?gh_jid=7798462003",
+    "companyName": "Fivetran",
+    "jobTitle": "Software Development Engineer in Test II",
+    "location": "Bengaluru",
+    "directJobLink": "https://www.fivetran.com/careers/job?gh_jid=7798462003",
+    "atsJobUrl": "https://www.fivetran.com/careers/job?gh_jid=7798462003",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
+  },
+  {
+    "urlKey": "https://www.netskope.com/company/careers/open-positions?gh_jid=8264291",
+    "titleKey": "netskope:::softwaredevelopmentengineerintestsase",
+    "fingerprint": "https://www.netskope.com/company/careers/open-positions?gh_jid=8264291",
+    "companyName": "Netskope",
+    "jobTitle": "Software Development Engineer in Test, SASE",
+    "location": "Bengaluru",
+    "directJobLink": "https://www.netskope.com/company/careers/open-positions/?gh_jid=8264291",
+    "atsJobUrl": "https://www.netskope.com/company/careers/open-positions/?gh_jid=8264291",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
+  },
+  {
+    "urlKey": "https://jobs.ashbyhq.com/CUBE/d047c79a-f461-4702-a54d-1437ba9b992f",
+    "titleKey": "cube:::qaengineer",
+    "fingerprint": "https://jobs.ashbyhq.com/CUBE/d047c79a-f461-4702-a54d-1437ba9b992f",
+    "companyName": "Cube",
+    "jobTitle": "QA Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://cube.dev/careers",
+    "atsJobUrl": "https://jobs.ashbyhq.com/CUBE/d047c79a-f461-4702-a54d-1437ba9b992f",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/galepartners/8adcc117-1607-42c1-bdf3-e568edf9710a",
+    "titleKey": "galepartners:::seniorassociatetechqualityassurance",
+    "fingerprint": "https://jobs.lever.co/galepartners/8adcc117-1607-42c1-bdf3-e568edf9710a",
+    "companyName": "Gale Partners",
+    "jobTitle": "Senior Associate, Tech Quality Assurance",
+    "location": "Bengaluru",
+    "directJobLink": "https://jobs.lever.co/galepartners/8adcc117-1607-42c1-bdf3-e568edf9710a",
+    "atsJobUrl": "https://jobs.lever.co/galepartners/8adcc117-1607-42c1-bdf3-e568edf9710a",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
+  },
+  {
+    "urlKey": "https://jobs.smartrecruiters.com/Eurofins/744000159344599-qa-test-engineer",
+    "titleKey": "eurofins:::qatestengineer",
+    "fingerprint": "https://jobs.smartrecruiters.com/Eurofins/744000159344599-qa-test-engineer",
+    "companyName": "Eurofins",
+    "jobTitle": "QA Test Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://careers.eurofins.com/",
+    "atsJobUrl": "https://jobs.smartrecruiters.com/Eurofins/744000159344599-qa-test-engineer",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
+  },
+  {
+    "urlKey": "https://jobs.paloaltonetworks.com/en/job/bengaluru/staff-software-automation-test-engineer/47263/103993844944",
+    "titleKey": "paloaltonetworks:::staffsoftwareautomationtestengineer",
+    "fingerprint": "https://jobs.paloaltonetworks.com/en/job/bengaluru/staff-software-automation-test-engineer/47263/103993844944",
+    "companyName": "Palo Alto Networks",
+    "jobTitle": "Staff Software Automation/Test Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://jobs.paloaltonetworks.com/en/job/bengaluru/staff-software-automation-test-engineer/47263/103993844944",
+    "atsJobUrl": "https://jobs.paloaltonetworks.com/en/job/bengaluru/staff-software-automation-test-engineer/47263/103993844944",
+    "firstSeen": "2026-11-30T19:16:51.758Z"
   }
 ]
