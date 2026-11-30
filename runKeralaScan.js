@@ -6,6 +6,7 @@ const { sendTelegramAlert } = require('./telegramHelper.js');
 const { cleanupOldResults, pruneExpiredSeenJobs } = require('./cleanupHelper.js');
 const { isCompanyIgnored, isUrlIgnored, shouldIgnoreJob } = require('./appliedFilter.js');
 const { isBlockedJobTitle, isExperienceMatch } = require('./filterHelpers.js');
+const { processHighMatchResumes } = require('./resumeHelper.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'kerala_companies.json');
@@ -358,6 +359,14 @@ async function verifyParkJobsWithGroq(companyName, careersUrl, text, links, runE
 Candidate Profile:
 - Experienced Mid/Senior QA / Software Test Engineer with 4 years and 5 months of relevant software testing experience.
 - Target roles: Software QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS).
+- Core Tech Stack to score against (0-100):
+  1. Selenium + Java (POM, TestNG, Maven)
+  2. Playwright + JS/TS
+  3. Postman & REST API Testing
+  4. SQL
+  5. JMeter
+  6. Azure DevOps & JIRA
+  7. Manual Testing, PoS / Retail ERP, Android & iOS Mobile Testing
 
 CRITICAL INSTRUCTIONS:
 1. ONLY accept Software QA, Quality Analyst, Software Tester, Test Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS) roles.
@@ -365,11 +374,13 @@ CRITICAL INSTRUCTIONS:
 3. STRICTLY REJECT junior, associate, entry-level, intern, trainee, or fresher roles.
 4. STRICTLY IGNORE company service descriptions, capabilities, software testing services offered to clients, testimonials, blog posts, or closed/expired roles.
 5. For directJobUrl, find the exact clickable URL pointing to that specific job opening from the provided list of links. If the job is listed inline without its own URL, use "${careersUrl}".
-6. EXPERIENCE PARSING:
+6. EXPERIENCE & STACK SCORING:
    - Extract:
      * experienceText: exact snippet from the JD (e.g. "4-7 years", "3+ yrs", "2-8 years", "5+ years", or "Not specified")
      * minYears: numeric lower bound (e.g. 4 for "4-7 years", 3 for "3+ yrs", 0 for "Fresher", or null if unstated)
      * maxYears: numeric upper bound (e.g. 7 for "4-7 years", null for "3+ yrs", or null if unstated)
+     * matchScore: integer 0-100 reflecting alignment with the candidate's core tech stack
+     * matchingSkills: array of matching skills found in the JD
 
 Company: ${companyName}
 Career Page: ${careersUrl}
@@ -388,6 +399,8 @@ Respond ONLY with a valid JSON object in this exact format:
       "experienceText": "Exact text from JD or 'Not specified'",
       "minYears": 4,
       "maxYears": 7,
+      "matchScore": 80,
+      "matchingSkills": ["Selenium", "Java", "REST API"],
       "directJobUrl": "Direct URL or career page URL"
     }
   ]
@@ -427,6 +440,9 @@ If no active software QA vacancies are found, return {"matchingJobs": []}.`;
         experienceText: job.experienceText || 'Not specified',
         minYears: typeof job.minYears === 'number' ? job.minYears : null,
         maxYears: typeof job.maxYears === 'number' ? job.maxYears : null,
+        matchScore: Math.max(0, Math.min(100, Math.round(Number(job.matchScore) || 0))),
+        matchingSkills: Array.isArray(job.matchingSkills) ? job.matchingSkills.map(s => String(s).trim()).filter(Boolean) : [],
+        jdSnippet: focusedText,
         directJobUrl: job.directJobUrl || careersUrl
       };
 
@@ -523,6 +539,9 @@ async function scanSingleCompany(context, comp, itemNum, total, workerId, runErr
     jobTitle: job.jobTitle,
     location: comp.park || 'Kerala IT Park',
     experience: job.experienceText || 'Not specified',
+    matchScore: job.matchScore || 0,
+    matchingSkills: job.matchingSkills || [],
+    jdSnippet: job.jdSnippet || '',
     directJobLink: job.directJobUrl,
     source: `Park Directory (${comp.park || 'Kerala'})`
   }));
@@ -633,6 +652,14 @@ async function verifyDiscoveryCandidateWithGroq(candidate, itemNum, total, runEr
 Candidate Profile:
 - Experienced Mid/Senior QA / Software Test Engineer with 4 years and 5 months of relevant software testing experience.
 - Target roles: Software QA, Quality Analyst, Senior Quality Analyst, Software Tester, Test Engineer, QA Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS).
+- Core Tech Stack to score against (0-100):
+  1. Selenium + Java (POM, TestNG, Maven)
+  2. Playwright + JS/TS
+  3. Postman & REST API Testing
+  4. SQL
+  5. JMeter
+  6. Azure DevOps & JIRA
+  7. Manual Testing, PoS / Retail ERP, Android & iOS Mobile Testing
 
 CRITICAL INSTRUCTIONS:
 1. ONLY accept Software QA, Quality Analyst, Software Tester, Test Engineer, SDET, or Software Test Automation (web, mobile, API, game, ERP/PoS) roles.
@@ -640,8 +667,8 @@ CRITICAL INSTRUCTIONS:
 3. STRICTLY REJECT junior, associate, entry-level, intern, trainee, or fresher roles.
 4. Location must be Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode, Calicut, Kerala, or Remote (India/Kerala). Exclude roles based exclusively in other cities unless specifically remote.
 5. STRICTLY IGNORE blog posts, articles, software testing services offered to clients, testimonials, course/training institutes, resumes, or expired/closed listings.
-6. EXPERIENCE PARSING:
-   - Extract exact experienceText, minYears, and maxYears.
+6. EXPERIENCE & STACK SCORING:
+   - Extract exact experienceText, minYears, maxYears, matchScore (0-100), and matchingSkills array.
 
 Job Page Details:
 Title: ${candidate.title || ''}
@@ -661,6 +688,8 @@ If this is a genuine software QA opening:
   "experienceText": "Exact text from JD or 'Not specified'",
   "minYears": 4,
   "maxYears": 7,
+  "matchScore": 80,
+  "matchingSkills": ["Playwright", "REST API", "SQL"],
   "directJobUrl": "${candidate.url}"
 }
 
@@ -706,6 +735,9 @@ If NOT an active software QA opening:
         experienceText: parsed.experienceText || 'Not specified',
         minYears: typeof parsed.minYears === 'number' ? parsed.minYears : null,
         maxYears: typeof parsed.maxYears === 'number' ? parsed.maxYears : null,
+        matchScore: Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || 0))),
+        matchingSkills: Array.isArray(parsed.matchingSkills) ? parsed.matchingSkills.map(s => String(s).trim()).filter(Boolean) : [],
+        jdSnippet: focusedJdText,
         directJobLink: parsed.directJobUrl || candidate.url,
         source: 'Web Discovery'
       };
@@ -1137,7 +1169,10 @@ async function runKeralaScan() {
     reportUrl
   });
 
-  // 6. Auto-delete daily result files strictly older than 7 days
+  // 6. Generate & send tailored PDF resumes for top 5 high-match openings (matchScore >= 75)
+  await processHighMatchResumes(brandNewJobs, '/tmp/resumes');
+
+  // 7. Auto-delete daily result files strictly older than 7 days
   cleanupOldResults(RESULTS_DIR, dateKey);
 
   const elapsedSec = Math.round((Date.now() - startTime) / 1000);

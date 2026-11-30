@@ -1,6 +1,11 @@
+const fs = require('fs');
+const path = require('path');
+
 const TELEGRAM_MAX_LENGTH = 4096;
+const TELEGRAM_CAPTION_MAX_LENGTH = 1024;
 const SAFE_CHUNK_LIMIT = 4000;
 const REQUEST_TIMEOUT_MS = 15000;
+const DOCUMENT_TIMEOUT_MS = 25000;
 
 /**
  * Escapes HTML special characters for Telegram HTML parse_mode.
@@ -197,8 +202,69 @@ async function sendTelegramAlert({
   }
 }
 
+/**
+ * Sends a PDF/document file to Telegram via sendDocument using native fetch, FormData, and Blob.
+ * Never throws; logs warnings on missing credentials, missing files, or upload errors.
+ *
+ * @param {Object} params
+ * @param {string} params.filePath - Absolute or relative path to the file to send
+ * @param {string} [params.caption=''] - Optional HTML caption (max 1,024 chars)
+ */
+async function sendTelegramDocument({ filePath, caption = '' } = {}) {
+  const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const chatId = (process.env.TELEGRAM_CHAT_ID || '').trim();
+
+  if (!token || !chatId) {
+    console.warn('⚠️ TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set. Skipping Telegram document upload.');
+    return false;
+  }
+
+  if (!filePath || !fs.existsSync(filePath)) {
+    console.warn(`⚠️ Telegram document not found at "${filePath}". Skipping upload.`);
+    return false;
+  }
+
+  const endpoint = `https://api.telegram.org/bot${token}/sendDocument`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DOCUMENT_TIMEOUT_MS);
+
+  try {
+    const fileBuffer = fs.readFileSync(filePath);
+    const fileBlob = new Blob([fileBuffer], { type: 'application/pdf' });
+    const formData = new FormData();
+    formData.append('chat_id', chatId);
+    formData.append('document', fileBlob, path.basename(filePath));
+    if (caption) {
+      formData.append('caption', String(caption).slice(0, TELEGRAM_CAPTION_MAX_LENGTH));
+      formData.append('parse_mode', 'HTML');
+    }
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      body: formData
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      console.warn(`⚠️ Telegram document upload failed (${path.basename(filePath)}): HTTP ${response.status} ${errText.slice(0, 200)}`);
+      return false;
+    }
+
+    console.log(`📎 Sent Telegram document: ${path.basename(filePath)}`);
+    return true;
+  } catch (err) {
+    const errMsg = err && err.message ? err.message.split('\n')[0] : String(err);
+    console.warn(`⚠️ Telegram document upload failed (non-fatal): ${errMsg}`);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 module.exports = {
   sendTelegramAlert,
+  sendTelegramDocument,
   buildTelegramMessages,
   escapeHtml,
   escapeHtmlAttr,

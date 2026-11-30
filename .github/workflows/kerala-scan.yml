@@ -29,12 +29,17 @@ jobs:
       - name: Install Playwright Chromium with system dependencies
         run: npx playwright install --with-deps chromium
 
+      - name: Install LaTeX compiler for tailored resumes
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-extra texlive-fonts-recommended
+
       - name: Run Unified Kerala QA Scanner & Web Discovery
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BASE_RESUME_TEX: ${{ secrets.BASE_RESUME_TEX }}
         run: node runKeralaScan.js
 
       - name: Commit and push changes

@@ -5,6 +5,7 @@ const { sendTelegramAlert } = require('./telegramHelper.js');
 const { cleanupOldResults, pruneExpiredSeenJobs, getIstDateKey } = require('./cleanupHelper.js');
 const { isCompanyIgnored, isUrlIgnored, shouldIgnoreJob } = require('./appliedFilter.js');
 const { isBlockedJobTitle, isQaTitleCandidate, isExperienceMatch } = require('./filterHelpers.js');
+const { processHighMatchResumes } = require('./resumeHelper.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'bangalore_companies.json');
@@ -536,7 +537,7 @@ CRITICAL RULES:
 3. STRICTLY REJECT junior, associate, entry-level, intern, trainee, or fresher roles.
 4. LOCATION GATE: Accept ONLY roles in Bengaluru, Bangalore, Karnataka, or Remote (India). STRICTLY REJECT roles based exclusively in other Indian cities (Hyderabad, Pune, Chennai, Mumbai, Gurgaon, Noida, Delhi) or other countries (US, UK, EU, Singapore, etc.).
 5. EXPERIENCE PARSING: Extract experienceText (e.g. "3-6 years", "4+ yrs", or "Not specified"), minYears (number or null), and maxYears (number or null).
-6. SMART STACK-MATCH SCORING: Score 0-100 reflecting how well the JD aligns with the candidate's core tech stack above.
+6. SMART STACK-MATCH SCORING: Score 0-100 reflecting how well the JD aligns with the candidate's core tech stack above, and list matchingSkills (array of matching skills found in the JD).
 7. OFFICIAL URL CHECK: If the JD text contains a specific direct job link on the company's own domain (${companyDomain || 'company domain'}), return it as "officialCompanyUrl"; otherwise return null.
 
 Company: ${rawJob.companyName}
@@ -558,6 +559,7 @@ If accepted:
   "minYears": 3,
   "maxYears": 6,
   "matchScore": 82,
+  "matchingSkills": ["Selenium", "Java", "REST API"],
   "officialCompanyUrl": null
 }
 If rejected:
@@ -600,6 +602,9 @@ If rejected:
     }
 
     const matchScore = Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || 0)));
+    const matchingSkills = Array.isArray(parsed.matchingSkills)
+      ? parsed.matchingSkills.map(s => String(s).trim()).filter(Boolean)
+      : [];
 
     const directJobLink = resolveOfficialApplyLink({
       companyCareersUrl: rawJob.careersUrl,
@@ -615,6 +620,8 @@ If rejected:
       minYears: typeof parsed.minYears === 'number' ? parsed.minYears : null,
       maxYears: typeof parsed.maxYears === 'number' ? parsed.maxYears : null,
       matchScore,
+      matchingSkills,
+      jdSnippet: focusedJdText,
       directJobLink,
       atsJobUrl: rawJob.atsJobUrl,
       underlyingUrl: rawJob.atsJobUrl || directJobLink,
@@ -729,7 +736,7 @@ CRITICAL INSTRUCTIONS:
 4. LOCATION GATE: Accept ONLY roles located in Bengaluru, Bangalore, Karnataka, or Remote (India). STRICTLY REJECT roles based exclusively in other cities (Hyderabad, Pune, Chennai, Mumbai, Gurgaon, Noida, Delhi) or other countries (US, UK, EU, Singapore, etc.).
 5. STRICTLY IGNORE blog posts, articles, testing service pages, training institutes, resumes, or closed listings.
 6. OFFICIAL COMPANY LINK PRIORITY: Inspect the page text and URL carefully. If an official company website career/apply URL (on the company's own domain, NOT greenhouse/lever/ashby/zohorecruit/keka/darwinbox) appears in the text or if the page itself is on the company's official domain, return it in "officialCompanyUrl". Otherwise return null.
-7. EXPERIENCE & STACK SCORING: Extract exact experienceText, minYears, maxYears, and matchScore (0-100).
+7. EXPERIENCE & STACK SCORING: Extract exact experienceText, minYears, maxYears, matchScore (0-100), and matchingSkills array.
 
 Job Page Details:
 Title: ${candidate.title || ''}
@@ -749,6 +756,7 @@ If genuine software QA opening matching location:
   "minYears": 3,
   "maxYears": 6,
   "matchScore": 80,
+  "matchingSkills": ["Playwright", "TypeScript", "REST API"],
   "officialCompanyUrl": "https://company.com/careers/job-id or null"
 }
 If NOT a match:
@@ -792,6 +800,9 @@ If NOT a match:
     }
 
     const matchScore = Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || 0)));
+    const matchingSkills = Array.isArray(parsed.matchingSkills)
+      ? parsed.matchingSkills.map(s => String(s).trim()).filter(Boolean)
+      : [];
 
     const normCompanyKey = (parsed.companyName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const knownCareersUrl = companyCareersMap.get(normCompanyKey) || '';
@@ -810,6 +821,8 @@ If NOT a match:
       minYears: typeof parsed.minYears === 'number' ? parsed.minYears : null,
       maxYears: typeof parsed.maxYears === 'number' ? parsed.maxYears : null,
       matchScore,
+      matchingSkills,
+      jdSnippet: focusedJdText,
       directJobLink,
       atsJobUrl: candidate.url,
       underlyingUrl: candidate.url || directJobLink,
@@ -1257,7 +1270,10 @@ async function runBangaloreScan() {
     reportUrl
   });
 
-  // 6. Auto-delete daily result files strictly older than 7 days
+  // 6. Generate & send tailored PDF resumes for top 5 high-match openings (matchScore >= 75)
+  await processHighMatchResumes(brandNewJobs, '/tmp/resumes');
+
+  // 7. Auto-delete daily result files strictly older than 7 days
   cleanupOldResults(RESULTS_DIR, dateKey);
 
   const elapsedSec = Math.round((Date.now() - startTime) / 1000);
