@@ -31,11 +31,15 @@ const EXCLUDE_DOMAINS = [
   'simplyhired.co.in'
 ];
 
-// 3 focused Tavily queries for Bangalore QA openings
+// 7 targeted Tavily queries for Bangalore QA openings
 const TAVILY_SEARCH_QUERIES = [
-  '("Quality Analyst" OR "QA Engineer" OR "Test Engineer") ("Bengaluru" OR "Bangalore") ("careers" OR "jobs" OR "apply")',
-  '("SDET" OR "Automation Engineer" OR "Software Tester") ("Bengaluru" OR "Bangalore" OR "Karnataka") ("careers" OR "jobs" OR "apply")',
-  '(site:boards.greenhouse.io OR site:jobs.lever.co OR site:jobs.ashbyhq.com OR site:zohorecruit.in OR site:keka.com OR site:darwinbox.in) ("QA" OR "Quality Analyst" OR "Test Engineer" OR "SDET") ("Bengaluru" OR "Bangalore")'
+  'site:myworkdayjobs.com ("QA" OR "Quality" OR "SDET" OR "Test Engineer") ("Bengaluru" OR "Bangalore")',
+  '(site:boards.greenhouse.io OR site:jobs.lever.co OR site:jobs.ashbyhq.com) ("QA" OR "SDET" OR "Test Engineer" OR "Quality Analyst") ("Bengaluru" OR "Bangalore")',
+  'site:jobs.smartrecruiters.com ("QA" OR "Quality" OR "SDET" OR "Test Engineer") ("Bengaluru" OR "Bangalore")',
+  '(site:zohorecruit.in OR site:keka.com OR site:darwinbox.in) ("QA" OR "Quality Analyst" OR "Test Engineer" OR "SDET") ("Bengaluru" OR "Bangalore")',
+  '("Quality Analyst" OR "QA Engineer" OR "Test Engineer") ("Bengaluru" OR "Bangalore") ("careers" OR "apply")',
+  '("SDET" OR "Automation Engineer" OR "Playwright" OR "Selenium") ("Bengaluru" OR "Bangalore") ("careers" OR "jobs")',
+  'site:builtin.com ("QA" OR "SDET" OR "Test Engineer" OR "Quality Analyst") ("Bengaluru" OR "Bangalore")'
 ];
 
 // Third-party ATS / job-board domains (lower priority than official company website domains)
@@ -43,18 +47,19 @@ const THIRD_PARTY_ATS_DOMAINS = [
   'greenhouse.io',
   'lever.co',
   'ashbyhq.com',
+  'smartrecruiters.com',
   'zohorecruit.in',
   'zohorecruit.com',
   'keka.com',
   'darwinbox.in',
   'bamboohr.com',
   'workable.com',
-  'smartrecruiters.com',
   'recruitee.com',
   'freshteam.com',
   'personio.com',
   'myworkdayjobs.com',
   'icims.com',
+  'builtin.com',
   'wellfound.com',
   'instahyre.com',
   'cutshort.io',
@@ -413,7 +418,7 @@ async function fetchPageTextWithTimeout(url, timeoutMs = PAGE_FETCH_TIMEOUT_MS) 
 }
 
 /**
- * Normalizes jobs from Greenhouse, Lever, or Ashby API responses into a unified raw shape.
+ * Normalizes jobs from Greenhouse, Lever, Ashby, or SmartRecruiters API responses.
  */
 async function fetchAtsBoardJobs(company, runErrors = []) {
   const ats = String(company.ats || '').toLowerCase().trim();
@@ -430,6 +435,8 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
     endpoint = `https://api.lever.co/v0/postings/${encodeURIComponent(token)}?mode=json`;
   } else if (ats === 'ashby') {
     endpoint = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(token)}`;
+  } else if (ats === 'smartrecruiters') {
+    endpoint = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(token)}/postings?limit=100`;
   } else {
     const msg = `Unsupported ATS "${ats}"`;
     console.warn(`  [ATS Warning] ${company.name}: ${msg}`);
@@ -519,6 +526,51 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
         atsJobUrl: j.jobUrl || j.applyUrl || '',
         jdText
       });
+    }
+  } else if (ats === 'smartrecruiters') {
+    const postings = Array.isArray(res.data?.content) ? res.data.content : [];
+    for (const j of postings) {
+      const title = j.name || '';
+      const locObj = j.location || {};
+      const loc = [locObj.fullLocation, locObj.city, locObj.region, locObj.country]
+        .filter(Boolean)
+        .join(', ') || 'Unspecified';
+      const country = locObj.country || '';
+      const isRemote = Boolean(locObj.remote) || /\bremote\b/i.test(loc);
+
+      const baseItem = {
+        companyName: company.name,
+        careersUrl: company.careersUrl,
+        ats: 'SmartRecruiters',
+        title,
+        location: loc,
+        country,
+        workplaceType: locObj.hybrid ? 'hybrid' : (locObj.remote ? 'remote' : ''),
+        isRemote,
+        atsJobUrl: j.id ? `https://jobs.smartrecruiters.com/${encodeURIComponent(token)}/${j.id}` : '',
+        jdText: ''
+      };
+
+      // Filter locally FIRST before fetching full posting details
+      if (j.id && isQaTitleCandidate(title) && isBangaloreOrIndiaRemote(loc, baseItem)) {
+        const detailUrl = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(token)}/postings/${encodeURIComponent(j.id)}`;
+        const detailRes = await fetchJsonWithTimeout(detailUrl);
+        if (detailRes.ok && detailRes.data) {
+          const sections = detailRes.data.jobAd?.sections || {};
+          const jobDesc = stripHtml(sections.jobDescription?.text || '');
+          const quals = stripHtml(sections.qualifications?.text || '');
+          baseItem.jdText = [jobDesc, quals].filter(Boolean).join('\n\n');
+          baseItem.atsJobUrl = detailRes.data.postingUrl || detailRes.data.applyUrl || baseItem.atsJobUrl;
+        } else {
+          const detailErr = detailRes.status
+            ? `HTTP ${detailRes.status} fetching posting ${j.id}`
+            : `Fetch error on posting ${j.id}: ${detailRes.error || 'unknown'}`;
+          console.warn(`  [SmartRecruiters Detail Warning] ${company.name}: ${detailErr}`);
+          runErrors.push({ type: 'ATS Detail Warning', target: `${company.name} (${j.id})`, message: detailErr });
+        }
+      }
+
+      normalized.push(baseItem);
     }
   }
 
@@ -714,7 +766,7 @@ async function searchTavily(apiKey, query, runErrors = []) {
  * Phase 2 Groq verification for Tavily web-discovered Bangalore QA candidates.
  * Prioritizes official company website links over third-party ATS links.
  */
-async function verifyDiscoveryCandidateWithGroq(candidate, itemNum, total, runErrors = []) {
+async function verifyDiscoveryCandidateWithGroq(candidate, itemNum, total, runErrors = [], companyCareersMap = new Map()) {
   if (!process.env.GROQ_API_KEY) {
     const msg = 'GROQ_API_KEY environment variable not set.';
     runErrors.push({ type: 'Configuration Error', target: candidate.url || 'Discovery', message: msg });
@@ -815,8 +867,11 @@ If NOT a match:
 
     const matchScore = Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || 0)));
 
+    const normCompanyKey = (parsed.companyName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const knownCareersUrl = companyCareersMap.get(normCompanyKey) || '';
+
     const directJobLink = resolveOfficialApplyLink({
-      companyCareersUrl: '',
+      companyCareersUrl: knownCareersUrl,
       atsJobUrl: candidate.url,
       extractedOfficialUrl: parsed.officialCompanyUrl
     });
@@ -916,7 +971,7 @@ function generateBangaloreMarkdownReport(newJobs, totalCompaniesChecked, totalCa
   md += `### 📋 Run Summary\n`;
   md += `- **Last Run:** ${istDateString}\n`;
   md += `- **Status:** ${statusStr}\n`;
-  md += `- **Total Checked:** ${totalCompaniesChecked} ATS company boards (Greenhouse / Lever / Ashby) + ${totalCandidatesEvaluated} web discovery URLs\n`;
+  md += `- **Total Checked:** ${totalCompaniesChecked} ATS company boards (Greenhouse / Lever / Ashby / SmartRecruiters) + ${totalCandidatesEvaluated} web discovery URLs\n`;
   md += `- **New Openings Found:** ${newJobs.length}\n`;
   md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m Software QA)\n`;
   md += `- **Scope:** Bengaluru / Bangalore & India Remote (Official Company Apply Links Prioritized)\n\n`;
@@ -964,7 +1019,7 @@ async function runBangaloreScan() {
   console.log(`======================================================`);
   console.log(`Bangalore QA Job Scanner & Web Discovery Runner`);
   console.log(`Run Date (IST): ${dateKey}`);
-  console.log(`Scope: ATS Fast-Track (Greenhouse / Lever / Ashby) + Tavily Bangalore Web`);
+  console.log(`Scope: ATS Fast-Track (Greenhouse / Lever / Ashby / SmartRecruiters) + Tavily Bangalore Web`);
   console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4y 5m Software QA`);
   console.log(`Pacing Delay: ${INTER_CALL_DELAY_MS / 1000}s | Official Company Link Priority: Enabled`);
   console.log(`Daily Outputs: results/BANGALORE_ROLES_${dateKey}.md, results/bangalore_roles_${dateKey}.csv`);
@@ -991,6 +1046,9 @@ async function runBangaloreScan() {
   }
 
   const allCompanies = JSON.parse(fs.readFileSync(COMPANIES_FILE, 'utf8'));
+  const companyCareersMap = new Map(
+    allCompanies.map(c => [(c.name || '').toLowerCase().replace(/[^a-z0-9]/g, ''), c.careersUrl])
+  );
   const companies = limit ? allCompanies.slice(0, limit) : allCompanies;
   const totalCompaniesChecked = companies.length;
 
@@ -1074,7 +1132,8 @@ async function runBangaloreScan() {
         uniqueCandidates[i],
         i + 1,
         uniqueCandidates.length,
-        runErrors
+        runErrors,
+        companyCareersMap
       );
       if (verifiedJob) {
         phase2Jobs.push(verifiedJob);

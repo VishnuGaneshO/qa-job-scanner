@@ -1,182 +1,112 @@
 [
-  {
-    "name": "Razorpay",
-    "careersUrl": "https://razorpay.com/jobs/",
-    "ats": "greenhouse",
-    "boardToken": "razorpaysoftwareprivatelimited"
-  },
-  {
-    "name": "Meesho",
-    "careersUrl": "https://www.meesho.io/jobs",
-    "ats": "lever",
-    "boardToken": "meesho"
-  },
-  {
-    "name": "Groww",
-    "careersUrl": "https://groww.in/careers",
-    "ats": "greenhouse",
-    "boardToken": "groww"
-  },
-  {
-    "name": "CRED",
-    "careersUrl": "https://careers.cred.club/",
-    "ats": "lever",
-    "boardToken": "cred"
-  },
-  {
-    "name": "Zeta",
-    "careersUrl": "https://www.zeta.tech/careers",
-    "ats": "lever",
-    "boardToken": "zeta"
-  },
-  {
-    "name": "Hevo Data",
-    "careersUrl": "https://hevodata.com/careers/",
-    "ats": "lever",
-    "boardToken": "hevodata"
-  },
-  {
-    "name": "UptimeAI",
-    "careersUrl": "https://www.uptimeai.com/careers",
-    "ats": "ashby",
-    "boardToken": "uptimeai"
-  },
-  {
-    "name": "Meraki Labs",
-    "careersUrl": "https://www.merakilabs.com/careers",
-    "ats": "ashby",
-    "boardToken": "meraki-labs"
-  },
-  {
-    "name": "Ciroos",
-    "careersUrl": "https://www.ciroos.ai/careers",
-    "ats": "ashby",
-    "boardToken": "ciroos"
-  },
-  {
-    "name": "Headout",
-    "careersUrl": "https://www.headout.com/careers/",
-    "ats": "ashby",
-    "boardToken": "headout"
-  },
-  {
-    "name": "Observe.AI",
-    "careersUrl": "https://www.observe.ai/careers",
-    "ats": "greenhouse",
-    "boardToken": "observeai"
-  },
-  {
-    "name": "Atlan",
-    "careersUrl": "https://atlan.com/careers/",
-    "ats": "ashby",
-    "boardToken": "atlan"
-  },
-  {
-    "name": "DevRev",
-    "careersUrl": "https://devrev.ai/careers",
-    "ats": "greenhouse",
-    "boardToken": "devrev"
-  },
-  {
-    "name": "HighLevel",
-    "careersUrl": "https://www.gohighlevel.com/careers",
-    "ats": "lever",
-    "boardToken": "gohighlevel"
-  },
-  {
-    "name": "FamPay",
-    "careersUrl": "https://fampay.in/careers",
-    "ats": "lever",
-    "boardToken": "fampay"
-  },
-  {
-    "name": "Pocket FM",
-    "careersUrl": "https://pocketfm.com/careers",
-    "ats": "lever",
-    "boardToken": "pocketfm"
-  },
-  {
-    "name": "CommerceIQ",
-    "careersUrl": "https://www.commerceiq.ai/careers",
-    "ats": "greenhouse",
-    "boardToken": "commerceiq"
-  },
-  {
-    "name": "Mindtickle",
-    "careersUrl": "https://www.mindtickle.com/careers/",
-    "ats": "lever",
-    "boardToken": "mindtickle"
-  },
-  {
-    "name": "Quince",
-    "careersUrl": "https://www.quince.com/careers",
-    "ats": "greenhouse",
-    "boardToken": "quince"
-  },
-  {
-    "name": "Stripe",
-    "careersUrl": "https://stripe.com/jobs",
-    "ats": "greenhouse",
-    "boardToken": "stripe"
-  },
-  {
-    "name": "Rubrik",
-    "careersUrl": "https://www.rubrik.com/company/careers",
-    "ats": "greenhouse",
-    "boardToken": "rubrik"
-  },
-  {
-    "name": "Glean",
-    "careersUrl": "https://www.glean.com/careers",
-    "ats": "greenhouse",
-    "boardToken": "gleanwork"
-  },
-  {
-    "name": "Databricks",
-    "careersUrl": "https://www.databricks.com/company/careers",
-    "ats": "greenhouse",
-    "boardToken": "databricks"
-  },
-  {
-    "name": "Zscaler",
-    "careersUrl": "https://www.zscaler.com/careers",
-    "ats": "greenhouse",
-    "boardToken": "zscaler"
-  },
-  {
-    "name": "MongoDB",
-    "careersUrl": "https://www.mongodb.com/careers",
-    "ats": "greenhouse",
-    "boardToken": "mongodb"
-  },
-  {
-    "name": "Elastic",
-    "careersUrl": "https://www.elastic.co/about/careers",
-    "ats": "greenhouse",
-    "boardToken": "elastic"
-  },
-  {
-    "name": "Druva",
-    "careersUrl": "https://www.druva.com/about/careers",
-    "ats": "greenhouse",
-    "boardToken": "druva"
-  },
-  {
-    "name": "Figma",
-    "careersUrl": "https://www.figma.com/careers/",
-    "ats": "greenhouse",
-    "boardToken": "figma"
-  },
-  {
-    "name": "Slice",
-    "careersUrl": "https://www.sliceit.com/careers",
-    "ats": "greenhouse",
-    "boardToken": "slice"
-  },
-  {
-    "name": "Navi",
-    "careersUrl": "https://navi.com/careers",
-    "ats": "ashby",
-    "boardToken": "navi"
-  }
+  { "name": "Razorpay", "careersUrl": "https://razorpay.com/jobs/", "ats": "greenhouse", "boardToken": "razorpaysoftwareprivatelimited" },
+  { "name": "Meesho", "careersUrl": "https://www.meesho.io/jobs", "ats": "lever", "boardToken": "meesho" },
+  { "name": "Groww", "careersUrl": "https://groww.in/careers", "ats": "greenhouse", "boardToken": "groww" },
+  { "name": "CRED", "careersUrl": "https://careers.cred.club/", "ats": "lever", "boardToken": "cred" },
+  { "name": "Zeta", "careersUrl": "https://www.zeta.tech/careers", "ats": "lever", "boardToken": "zeta" },
+  { "name": "Hevo Data", "careersUrl": "https://hevodata.com/careers/", "ats": "lever", "boardToken": "hevodata" },
+  { "name": "UptimeAI", "careersUrl": "https://www.uptimeai.com/careers", "ats": "ashby", "boardToken": "uptimeai" },
+  { "name": "Meraki Labs", "careersUrl": "https://www.merakilabs.com/careers", "ats": "ashby", "boardToken": "meraki-labs" },
+  { "name": "Ciroos", "careersUrl": "https://www.ciroos.ai/careers", "ats": "ashby", "boardToken": "ciroos" },
+  { "name": "Headout", "careersUrl": "https://www.headout.com/careers/", "ats": "ashby", "boardToken": "headout" },
+  { "name": "Observe.AI", "careersUrl": "https://www.observe.ai/careers", "ats": "greenhouse", "boardToken": "observeai" },
+  { "name": "Atlan", "careersUrl": "https://atlan.com/careers/", "ats": "ashby", "boardToken": "atlan" },
+  { "name": "DevRev", "careersUrl": "https://devrev.ai/careers", "ats": "greenhouse", "boardToken": "devrev" },
+  { "name": "HighLevel", "careersUrl": "https://www.gohighlevel.com/careers", "ats": "lever", "boardToken": "gohighlevel" },
+  { "name": "FamPay", "careersUrl": "https://fampay.in/careers", "ats": "lever", "boardToken": "fampay" },
+  { "name": "Pocket FM", "careersUrl": "https://pocketfm.com/careers", "ats": "lever", "boardToken": "pocketfm" },
+  { "name": "CommerceIQ", "careersUrl": "https://www.commerceiq.ai/careers", "ats": "greenhouse", "boardToken": "commerceiq" },
+  { "name": "Mindtickle", "careersUrl": "https://www.mindtickle.com/careers/", "ats": "lever", "boardToken": "mindtickle" },
+  { "name": "Quince", "careersUrl": "https://www.quince.com/careers", "ats": "greenhouse", "boardToken": "quince" },
+  { "name": "Stripe", "careersUrl": "https://stripe.com/jobs", "ats": "greenhouse", "boardToken": "stripe" },
+  { "name": "Rubrik", "careersUrl": "https://www.rubrik.com/company/careers", "ats": "greenhouse", "boardToken": "rubrik" },
+  { "name": "Glean", "careersUrl": "https://www.glean.com/careers", "ats": "greenhouse", "boardToken": "gleanwork" },
+  { "name": "Databricks", "careersUrl": "https://www.databricks.com/company/careers", "ats": "greenhouse", "boardToken": "databricks" },
+  { "name": "Zscaler", "careersUrl": "https://www.zscaler.com/careers", "ats": "greenhouse", "boardToken": "zscaler" },
+  { "name": "MongoDB", "careersUrl": "https://www.mongodb.com/careers", "ats": "greenhouse", "boardToken": "mongodb" },
+  { "name": "Elastic", "careersUrl": "https://www.elastic.co/about/careers", "ats": "greenhouse", "boardToken": "elastic" },
+  { "name": "Druva", "careersUrl": "https://www.druva.com/about/careers", "ats": "greenhouse", "boardToken": "druva" },
+  { "name": "Figma", "careersUrl": "https://www.figma.com/careers/", "ats": "greenhouse", "boardToken": "figma" },
+  { "name": "Slice", "careersUrl": "https://www.sliceit.com/careers", "ats": "greenhouse", "boardToken": "slice" },
+  { "name": "Navi", "careersUrl": "https://navi.com/careers", "ats": "ashby", "boardToken": "navi" },
+  { "name": "Swiggy", "careersUrl": "https://careers.swiggy.com/", "ats": "smartrecruiters", "boardToken": "swiggy" },
+  { "name": "Freshworks", "careersUrl": "https://www.freshworks.com/company/careers/", "ats": "smartrecruiters", "boardToken": "freshworks" },
+  { "name": "ServiceNow", "careersUrl": "https://careers.servicenow.com/", "ats": "smartrecruiters", "boardToken": "ServiceNow" },
+  { "name": "Bosch Global Software", "careersUrl": "https://www.bosch-softwaretechnologies.com/en/career/", "ats": "smartrecruiters", "boardToken": "BoschGroup" },
+  { "name": "Experian", "careersUrl": "https://www.experian.com/careers", "ats": "smartrecruiters", "boardToken": "Experian" },
+  { "name": "Eurofins", "careersUrl": "https://careers.eurofins.com/", "ats": "smartrecruiters", "boardToken": "Eurofins" },
+  { "name": "Sutherland", "careersUrl": "https://www.sutherlandglobal.com/careers", "ats": "smartrecruiters", "boardToken": "Sutherland" },
+  { "name": "Western Digital", "careersUrl": "https://jobs.westerndigital.com/", "ats": "smartrecruiters", "boardToken": "WesternDigital" },
+  { "name": "Avery Dennison", "careersUrl": "https://www.averydennison.com/en/home/about-us/careers.html", "ats": "smartrecruiters", "boardToken": "AveryDennison" },
+  { "name": "Canva", "careersUrl": "https://www.canva.com/careers/", "ats": "smartrecruiters", "boardToken": "Canva" },
+  { "name": "Ubisoft", "careersUrl": "https://www.ubisoft.com/en-us/company/careers", "ats": "smartrecruiters", "boardToken": "Ubisoft2" },
+  { "name": "Equinox", "careersUrl": "https://careers.equinox.com/", "ats": "smartrecruiters", "boardToken": "Equinox" },
+  { "name": "Frasers Group", "careersUrl": "https://frasers.group/careers", "ats": "smartrecruiters", "boardToken": "FrasersGroup" },
+  { "name": "Whatfix", "careersUrl": "https://whatfix.com/careers/", "ats": "smartrecruiters", "boardToken": "whatfix" },
+  { "name": "Continental", "careersUrl": "https://www.continental.com/en/career/", "ats": "smartrecruiters", "boardToken": "Continental" },
+  { "name": "NoBroker", "careersUrl": "https://www.nobroker.in/careers", "ats": "smartrecruiters", "boardToken": "nobroker" },
+  { "name": "Okta", "careersUrl": "https://www.okta.com/company/careers/", "ats": "greenhouse", "boardToken": "okta" },
+  { "name": "InMobi", "careersUrl": "https://www.inmobi.com/company/careers/", "ats": "greenhouse", "boardToken": "inmobi" },
+  { "name": "GitLab", "careersUrl": "https://about.gitlab.com/jobs/", "ats": "greenhouse", "boardToken": "gitlab" },
+  { "name": "Fivetran", "careersUrl": "https://www.fivetran.com/careers", "ats": "greenhouse", "boardToken": "fivetran" },
+  { "name": "Sarvam AI", "careersUrl": "https://www.sarvam.ai/careers", "ats": "ashby", "boardToken": "sarvam" },
+  { "name": "Netskope", "careersUrl": "https://www.netskope.com/company/careers", "ats": "greenhouse", "boardToken": "netskope" },
+  { "name": "Paytm", "careersUrl": "https://paytm.com/careers/", "ats": "lever", "boardToken": "paytm" },
+  { "name": "Roblox", "careersUrl": "https://careers.roblox.com/", "ats": "greenhouse", "boardToken": "roblox" },
+  { "name": "Twilio", "careersUrl": "https://www.twilio.com/en-us/company/jobs", "ats": "greenhouse", "boardToken": "twilio" },
+  { "name": "UiPath", "careersUrl": "https://www.uipath.com/company/careers", "ats": "ashby", "boardToken": "uipath" },
+  { "name": "Harness", "careersUrl": "https://www.harness.io/company/careers", "ats": "greenhouse", "boardToken": "harnessinc" },
+  { "name": "SigNoz", "careersUrl": "https://signoz.io/careers/", "ats": "ashby", "boardToken": "signoz" },
+  { "name": "Glance", "careersUrl": "https://glance.com/careers", "ats": "greenhouse", "boardToken": "glance" },
+  { "name": "OpenAI", "careersUrl": "https://openai.com/careers/", "ats": "ashby", "boardToken": "openai" },
+  { "name": "Toast", "careersUrl": "https://careers.toasttab.com/", "ats": "greenhouse", "boardToken": "toast" },
+  { "name": "Airbnb", "careersUrl": "https://careers.airbnb.com/", "ats": "greenhouse", "boardToken": "airbnb" },
+  { "name": "Coinbase", "careersUrl": "https://www.coinbase.com/careers", "ats": "greenhouse", "boardToken": "coinbase" },
+  { "name": "Sumo Logic", "careersUrl": "https://www.sumologic.com/company/careers/", "ats": "greenhouse", "boardToken": "sumologic" },
+  { "name": "Coupa", "careersUrl": "https://careers.coupa.com/", "ats": "lever", "boardToken": "coupa" },
+  { "name": "Abnormal Security", "careersUrl": "https://abnormalsecurity.com/careers", "ats": "greenhouse", "boardToken": "abnormalsecurity" },
+  { "name": "Anthropic", "careersUrl": "https://www.anthropic.com/careers", "ats": "greenhouse", "boardToken": "anthropic" },
+  { "name": "ClickHouse", "careersUrl": "https://clickhouse.com/company/careers", "ats": "ashby", "boardToken": "clickhouse" },
+  { "name": "Apollo.io", "careersUrl": "https://www.apollo.io/careers", "ats": "greenhouse", "boardToken": "apolloio" },
+  { "name": "New Relic", "careersUrl": "https://newrelic.com/about/culture", "ats": "greenhouse", "boardToken": "newrelic" },
+  { "name": "DoorDash", "careersUrl": "https://careers.doordash.com/", "ats": "greenhouse", "boardToken": "doordashusa" },
+  { "name": "Datadog", "careersUrl": "https://careers.datadoghq.com/", "ats": "greenhouse", "boardToken": "datadog" },
+  { "name": "Snowflake", "careersUrl": "https://careers.snowflake.com/", "ats": "ashby", "boardToken": "snowflake" },
+  { "name": "Samsara", "careersUrl": "https://www.samsara.com/company/careers", "ats": "greenhouse", "boardToken": "samsara" },
+  { "name": "SingleStore", "careersUrl": "https://www.singlestore.com/careers/", "ats": "greenhouse", "boardToken": "singlestore" },
+  { "name": "Mixpanel", "careersUrl": "https://mixpanel.com/careers/", "ats": "greenhouse", "boardToken": "mixpanel" },
+  { "name": "Yugabyte", "careersUrl": "https://www.yugabyte.com/careers/", "ats": "greenhouse", "boardToken": "yugabyte" },
+  { "name": "Flexport", "careersUrl": "https://www.flexport.com/careers/", "ats": "greenhouse", "boardToken": "flexport" },
+  { "name": "LaunchDarkly", "careersUrl": "https://launchdarkly.com/careers/", "ats": "greenhouse", "boardToken": "launchdarkly" },
+  { "name": "Take-Two", "careersUrl": "https://www.take2games.com/careers", "ats": "greenhouse", "boardToken": "taketwo" },
+  { "name": "Cube", "careersUrl": "https://cube.dev/careers", "ats": "ashby", "boardToken": "cube" },
+  { "name": "Notion", "careersUrl": "https://www.notion.so/careers", "ats": "ashby", "boardToken": "notion" },
+  { "name": "ElevenLabs", "careersUrl": "https://elevenlabs.io/careers", "ats": "ashby", "boardToken": "elevenlabs" },
+  { "name": "Temporal", "careersUrl": "https://temporal.io/careers", "ats": "ashby", "boardToken": "temporal" },
+  { "name": "Coursera", "careersUrl": "https://about.coursera.org/careers/", "ats": "greenhouse", "boardToken": "coursera" },
+  { "name": "Contentstack", "careersUrl": "https://www.contentstack.com/company/careers", "ats": "greenhouse", "boardToken": "contentstack" },
+  { "name": "Scale AI", "careersUrl": "https://scale.com/careers", "ats": "greenhouse", "boardToken": "scaleai" },
+  { "name": "Grafana Labs", "careersUrl": "https://grafana.com/about/careers/", "ats": "greenhouse", "boardToken": "grafanalabs" },
+  { "name": "Duolingo", "careersUrl": "https://careers.duolingo.com/", "ats": "greenhouse", "boardToken": "duolingo" },
+  { "name": "Celonis", "careersUrl": "https://www.celonis.com/careers/", "ats": "greenhouse", "boardToken": "celonis" },
+  { "name": "ZoomInfo", "careersUrl": "https://www.zoominfo.com/about/careers", "ats": "greenhouse", "boardToken": "zoominfo" },
+  { "name": "6sense", "careersUrl": "https://6sense.com/careers/", "ats": "greenhouse", "boardToken": "6sense" },
+  { "name": "Verifone", "careersUrl": "https://www.verifone.com/en/global/careers", "ats": "greenhouse", "boardToken": "Verifone" },
+  { "name": "GoDaddy", "careersUrl": "https://careers.godaddy.com/", "ats": "greenhouse", "boardToken": "godaddy" },
+  { "name": "Smarsh", "careersUrl": "https://www.smarsh.com/careers/", "ats": "lever", "boardToken": "smarsh" },
+  { "name": "Cloudflare", "careersUrl": "https://www.cloudflare.com/careers/", "ats": "greenhouse", "boardToken": "cloudflare" },
+  { "name": "Dialpad", "careersUrl": "https://www.dialpad.com/careers/", "ats": "greenhouse", "boardToken": "dialpad" },
+  { "name": "AppZen", "careersUrl": "https://www.appzen.com/careers", "ats": "lever", "boardToken": "appzen" },
+  { "name": "Porter", "careersUrl": "https://porter.in/careers", "ats": "lever", "boardToken": "porter" },
+  { "name": "Vercel", "careersUrl": "https://vercel.com/careers", "ats": "greenhouse", "boardToken": "vercel" },
+  { "name": "Supabase", "careersUrl": "https://supabase.com/careers", "ats": "ashby", "boardToken": "supabase" },
+  { "name": "Sentry", "careersUrl": "https://sentry.io/careers/", "ats": "ashby", "boardToken": "sentry" },
+  { "name": "PostHog", "careersUrl": "https://posthog.com/careers", "ats": "ashby", "boardToken": "posthog" },
+  { "name": "Airbyte", "careersUrl": "https://airbyte.com/company/careers", "ats": "ashby", "boardToken": "airbyte" },
+  { "name": "Linear", "careersUrl": "https://linear.app/careers", "ats": "ashby", "boardToken": "linear" },
+  { "name": "Braze", "careersUrl": "https://www.braze.com/company/careers", "ats": "greenhouse", "boardToken": "braze" },
+  { "name": "CircleCI", "careersUrl": "https://circleci.com/careers/", "ats": "greenhouse", "boardToken": "circleci" },
+  { "name": "Cockroach Labs", "careersUrl": "https://www.cockroachlabs.com/careers/", "ats": "greenhouse", "boardToken": "cockroachlabs" },
+  { "name": "Dremio", "careersUrl": "https://www.dremio.com/careers/", "ats": "greenhouse", "boardToken": "dremio" },
+  { "name": "Epic Games", "careersUrl": "https://www.epicgames.com/site/en-US/careers", "ats": "greenhouse", "boardToken": "epicgames" }
 ]

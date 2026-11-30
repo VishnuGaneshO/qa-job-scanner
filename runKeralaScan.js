@@ -36,12 +36,13 @@ const EXCLUDE_DOMAINS = [
   'simplyhired.co.in'
 ];
 
-// Expanded 4 Search Queries covering Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode (Calicut), Kerala
+// Expanded 5 Search Queries covering Kochi, Ernakulam, Trivandrum, Thiruvananthapuram, Kozhikode (Calicut), Non-Park Hubs, Kerala
 const TAVILY_SEARCH_QUERIES = [
   '("Quality Analyst" OR "QA Engineer" OR "Test Engineer") ("Kochi" OR "Ernakulam" OR "Kozhikode" OR "Calicut") ("careers" OR "jobs" OR "apply")',
   '("Quality Analyst" OR "QA Engineer" OR "Test Engineer") ("Trivandrum" OR "Thiruvananthapuram") ("careers" OR "jobs" OR "apply")',
   '("SDET" OR "Automation Engineer" OR "Software Tester") ("Kochi" OR "Trivandrum" OR "Kozhikode" OR "Calicut" OR "Kerala") ("careers" OR "jobs")',
-  '(site:zohorecruit.in OR site:keka.com OR site:darwinbox.in OR site:lever.co OR site:greenhouse.io OR site:bamboohr.com) ("QA" OR "Test Engineer" OR "Quality Analyst" OR "SDET") ("Kochi" OR "Trivandrum" OR "Kozhikode" OR "Kerala")'
+  '(site:zohorecruit.in OR site:keka.com OR site:darwinbox.in OR site:lever.co OR site:greenhouse.io OR site:bamboohr.com) ("QA" OR "Test Engineer" OR "Quality Analyst" OR "SDET") ("Kochi" OR "Trivandrum" OR "Kozhikode" OR "Kerala")',
+  '("Quality Analyst" OR "QA Engineer" OR "Test Engineer" OR "SDET" OR "Software Tester") ("SmartCity Kochi" OR "KINFRA" OR "HiLITE Business Park" OR "Kazhakuttam" OR "Kakkanad") ("careers" OR "jobs" OR "apply")'
 ];
 
 // Pre-filter regex for Phase 1 Playwright scanner
@@ -287,7 +288,8 @@ async function fetchPageTextWithTimeout(url, timeoutMs = 8000) {
 }
 
 /**
- * Extracts visible text and links from page and iframes.
+ * Extracts visible text and links from page and embedded ATS iframes
+ * (e.g., Zoho Recruit, Keka, Freshteam, Breezy, Greenhouse, Lever).
  */
 async function extractPageTextAndLinks(page) {
   let combinedText = '';
@@ -302,17 +304,35 @@ async function extractPageTextAndLinks(page) {
           href: a.href || ''
         }))
         .filter(l => l.href && !l.href.startsWith('javascript:') && !l.href.startsWith('#'));
-      return { text, links };
+
+      const iframeLinks = Array.from(document.querySelectorAll('iframe'))
+        .map(f => ({
+          text: f.title ? `Iframe: ${f.title.trim()}` : 'Embedded Job Board',
+          href: f.src || ''
+        }))
+        .filter(l => l.href && /^https?:\/\//i.test(l.href));
+
+      return { text, links, iframeLinks };
     });
 
     if (mainData.text) combinedText += mainData.text;
     allLinks.push(...mainData.links);
+    for (const il of mainData.iframeLinks) {
+      if (/zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|breezy|personio/i.test(il.href)) {
+        allLinks.push(il);
+      }
+    }
   } catch (err) {}
 
   try {
     for (const frame of page.frames()) {
       if (frame === page.mainFrame()) continue;
       try {
+        const frameUrl = frame.url() || '';
+        if (/zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|breezy|personio/i.test(frameUrl)) {
+          await frame.waitForLoadState('domcontentloaded', { timeout: 3000 }).catch(() => {});
+        }
+
         const frameData = await frame.evaluate(() => {
           const text = document.body ? document.body.innerText : '';
           const links = Array.from(document.querySelectorAll('a'))
@@ -325,7 +345,7 @@ async function extractPageTextAndLinks(page) {
         });
 
         if (frameData.text && frameData.text.trim().length > 10) {
-          combinedText += `\n\n[Iframe: ${frame.url()}]\n` + frameData.text.trim();
+          combinedText += `\n\n[Iframe: ${frameUrl}]\n` + frameData.text.trim();
         }
         allLinks.push(...frameData.links);
       } catch (fErr) {}
@@ -353,7 +373,7 @@ async function findCareersUrl(page, originUrl) {
       const iframes = Array.from(document.querySelectorAll('iframe'));
       for (const f of iframes) {
         const src = f.src || '';
-        if (/zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|personio/i.test(src)) {
+        if (/zohorecruit|keka|darwinbox|bamboohr|workable|lever\.co|greenhouse\.io|smartrecruiters|recruitee|freshteam|breezy|personio/i.test(src)) {
           return src;
         }
       }
