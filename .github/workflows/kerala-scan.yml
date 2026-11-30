@@ -41,7 +41,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add results/ kerala_jobs_archive.csv kerala_seen_jobs.json
+          git add -A results/
+          git add kerala_jobs_archive.csv kerala_seen_jobs.json
           if git diff --staged --quiet; then
             echo "No changes in daily Kerala QA scan results or seen jobs."
           else

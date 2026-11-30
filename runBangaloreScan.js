@@ -2,11 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert } = require('./telegramHelper.js');
+const { cleanupOldResults, getIstDateKey } = require('./cleanupHelper.js');
 
 // File paths
-const COMPANIES_FILE = path.join(__dirname, 'karnataka_companies.json');
-const ARCHIVE_CSV_FILE = path.join(__dirname, 'karnataka_jobs_archive.csv');
-const SEEN_JOBS_FILE = path.join(__dirname, 'karnataka_seen_jobs.json');
+const COMPANIES_FILE = path.join(__dirname, 'bangalore_companies.json');
+const ARCHIVE_CSV_FILE = path.join(__dirname, 'bangalore_jobs_archive.csv');
+const SEEN_JOBS_FILE = path.join(__dirname, 'bangalore_seen_jobs.json');
 const RESULTS_DIR = path.join(__dirname, 'results');
 
 // Fetch & token limits
@@ -30,7 +31,7 @@ const EXCLUDE_DOMAINS = [
   'simplyhired.co.in'
 ];
 
-// 3 focused Tavily queries for Bengaluru / Karnataka QA openings
+// 3 focused Tavily queries for Bangalore QA openings
 const TAVILY_SEARCH_QUERIES = [
   '("Quality Analyst" OR "QA Engineer" OR "Test Engineer") ("Bengaluru" OR "Bangalore") ("careers" OR "jobs" OR "apply")',
   '("SDET" OR "Automation Engineer" OR "Software Tester") ("Bengaluru" OR "Bangalore" OR "Karnataka") ("careers" OR "jobs" OR "apply")',
@@ -89,13 +90,6 @@ const FOREIGN_REGION_REGEX = /\b(usa|u\.s\.a\.|u\.s\.|united states|north americ
 const OTHER_INDIAN_CITIES_REGEX = /\b(hyderabad|pune|chennai|mumbai|navi mumbai|thane|gurgaon|gurugram|noida|delhi|new delhi|ncr|kolkata|ahmedabad|jaipur|chandigarh|indore|coimbatore|kochi|trivandrum|thiruvananthapuram|kozhikode)\b/i;
 
 /**
- * Returns today's date in IST formatted as YYYY-MM-DD.
- */
-function getIstDateKey() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-}
-
-/**
  * Escapes a string for safe CSV output.
  */
 function escapeCsv(value) {
@@ -150,7 +144,7 @@ function normalizeJobUrl(rawUrl) {
 }
 
 /**
- * Extracts root domain (last two labels, or last three for .co.in/.in) for comparison.
+ * Extracts root domain for comparison.
  */
 function getRootDomain(rawUrl) {
   try {
@@ -186,22 +180,18 @@ function resolveOfficialApplyLink({ companyCareersUrl, atsJobUrl, extractedOffic
   const cleanCareers = (companyCareersUrl || '').trim();
   const cleanAts = (atsJobUrl || '').trim();
 
-  // 1. If a specific job URL on the company's own official domain was returned/discovered, use it
   if (cleanOfficial && /^https?:\/\//i.test(cleanOfficial) && !isThirdPartyAtsUrl(cleanOfficial)) {
     return cleanOfficial;
   }
 
-  // 2. If the ATS job URL itself is hosted on the company's own domain, use it
   if (cleanAts && /^https?:\/\//i.test(cleanAts) && !isThirdPartyAtsUrl(cleanAts)) {
     return cleanAts;
   }
 
-  // 3. Prefer company's official careersUrl from karnataka_companies.json
   if (cleanCareers && /^https?:\/\//i.test(cleanCareers)) {
     return cleanCareers;
   }
 
-  // 4. Fallback to ATS posting URL
   return cleanAts || '';
 }
 
@@ -235,23 +225,20 @@ function isQaTitleCandidate(jobTitle) {
  * Strict location filter accepting ONLY Bengaluru, Bangalore, Karnataka, or India Remote.
  * Excludes US/EU/UK/other-city-only roles.
  */
-function isKarnatakaOrIndiaRemote(locationStr, extraContext = {}) {
+function isBangaloreOrIndiaRemote(locationStr, extraContext = {}) {
   const loc = String(locationStr || '').trim();
   const country = String(extraContext.country || '').trim();
   const workplaceType = String(extraContext.workplaceType || '').trim();
   const isRemoteFlag = Boolean(extraContext.isRemote) || /\bremote\b/i.test(loc) || /\bremote\b/i.test(workplaceType);
 
-  // Direct Bengaluru / Bangalore / Karnataka match
   if (/\b(bengaluru|bangalore|karnataka)\b/i.test(loc)) {
     return true;
   }
 
-  // If location explicitly names another Indian city without Bengaluru/Bangalore/Karnataka, reject
   if (OTHER_INDIAN_CITIES_REGEX.test(loc)) {
     return false;
   }
 
-  // Remote role check: require India context and reject explicit foreign-only regions
   if (isRemoteFlag) {
     if (FOREIGN_REGION_REGEX.test(loc) && !/\bindia\b/i.test(loc)) {
       return false;
@@ -271,7 +258,6 @@ function stripHtml(html) {
   if (!html) return '';
   let text = String(html);
 
-  // Decode encoded HTML tags if double-encoded (common in Greenhouse content)
   text = text
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
@@ -387,7 +373,7 @@ async function fetchJsonWithTimeout(url, timeoutMs = ATS_FETCH_TIMEOUT_MS) {
       signal: controller.signal,
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'Karnataka-QA-Job-Scanner/1.0'
+        'User-Agent': 'Bangalore-QA-Job-Scanner/1.0'
       }
     });
     if (!res.ok) {
@@ -403,7 +389,7 @@ async function fetchJsonWithTimeout(url, timeoutMs = ATS_FETCH_TIMEOUT_MS) {
 }
 
 /**
- * Fetches HTML page text (plus extracted links) with timeout for Phase 2 fallback.
+ * Fetches HTML page text with timeout for Phase 2 fallback.
  */
 async function fetchPageTextWithTimeout(url, timeoutMs = PAGE_FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
@@ -541,7 +527,7 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
 
 /**
  * Verifies a pre-filtered ATS job with Groq: experience parsing, location gate,
- * and Smart Stack-Match Scoring (0-100).
+ * and Smart Stack-Match Scoring (0-100, used internally for ranking).
  */
 async function verifyAtsJobWithGroq(rawJob, itemNum, total, runErrors = []) {
   if (!process.env.GROQ_API_KEY) {
@@ -553,7 +539,7 @@ async function verifyAtsJobWithGroq(rawJob, itemNum, total, runErrors = []) {
   const focusedJdText = extractRelevantJdText(rawJob.jdText, MAX_TEXT_CHARS);
   const companyDomain = getRootDomain(rawJob.careersUrl);
 
-  const prompt = `You are an expert technical recruiter evaluating a Software QA / Test Engineering opening in Bengaluru / Karnataka, India.
+  const prompt = `You are an expert technical recruiter evaluating a Software QA / Test Engineering opening in Bangalore (Bengaluru), India.
 
 Candidate Profile:
 - Mid/Senior QA / Software Test Engineer with 4 years and 5 months of software testing experience.
@@ -572,7 +558,7 @@ CRITICAL RULES:
 3. STRICTLY REJECT junior, associate, entry-level, intern, trainee, or fresher roles.
 4. LOCATION GATE: Accept ONLY roles in Bengaluru, Bangalore, Karnataka, or Remote (India). STRICTLY REJECT roles based exclusively in other Indian cities (Hyderabad, Pune, Chennai, Mumbai, Gurgaon, Noida, Delhi) or other countries (US, UK, EU, Singapore, etc.).
 5. EXPERIENCE PARSING: Extract experienceText (e.g. "3-6 years", "4+ yrs", or "Not specified"), minYears (number or null), and maxYears (number or null).
-6. SMART STACK-MATCH SCORING: Score 0-100 reflecting how well the JD aligns with the candidate's core tech stack above, and list matchingSkills (array of matching skills found in the JD).
+6. SMART STACK-MATCH SCORING: Score 0-100 reflecting how well the JD aligns with the candidate's core tech stack above.
 7. OFFICIAL URL CHECK: If the JD text contains a specific direct job link on the company's own domain (${companyDomain || 'company domain'}), return it as "officialCompanyUrl"; otherwise return null.
 
 Company: ${rawJob.companyName}
@@ -589,12 +575,11 @@ If accepted:
 {
   "isMatch": true,
   "jobTitle": "Exact Job Title",
-  "location": "Bengaluru / Bangalore / Karnataka / Remote (India)",
+  "location": "Bengaluru / Bangalore / Remote (India)",
   "experienceText": "Exact snippet or 'Not specified'",
   "minYears": 3,
   "maxYears": 6,
   "matchScore": 82,
-  "matchingSkills": ["Selenium", "Java", "REST API", "Playwright"],
   "officialCompanyUrl": null
 }
 If rejected:
@@ -630,16 +615,13 @@ If rejected:
       return null;
     }
 
-    const resolvedLocation = parsed.location || rawJob.location || 'Bengaluru';
-    if (!isKarnatakaOrIndiaRemote(resolvedLocation, rawJob)) {
+    const resolvedLocation = parsed.location || rawJob.location || 'Bangalore';
+    if (!isBangaloreOrIndiaRemote(resolvedLocation, rawJob)) {
       console.log(`[Phase 1] [${itemNum}/${total}] ⚪ Filtered by location gate: ${rawJob.companyName} - ${rawJob.title} (${resolvedLocation})`);
       return null;
     }
 
     const matchScore = Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || 0)));
-    const matchingSkills = Array.isArray(parsed.matchingSkills)
-      ? parsed.matchingSkills.map(s => String(s).trim()).filter(Boolean)
-      : [];
 
     const directJobLink = resolveOfficialApplyLink({
       companyCareersUrl: rawJob.careersUrl,
@@ -655,7 +637,6 @@ If rejected:
       minYears: typeof parsed.minYears === 'number' ? parsed.minYears : null,
       maxYears: typeof parsed.maxYears === 'number' ? parsed.maxYears : null,
       matchScore,
-      matchingSkills,
       directJobLink,
       atsJobUrl: rawJob.atsJobUrl,
       underlyingUrl: rawJob.atsJobUrl || directJobLink,
@@ -730,7 +711,7 @@ async function searchTavily(apiKey, query, runErrors = []) {
 }
 
 /**
- * Phase 2 Groq verification for Tavily web-discovered Bengaluru QA candidates.
+ * Phase 2 Groq verification for Tavily web-discovered Bangalore QA candidates.
  * Prioritizes official company website links over third-party ATS links.
  */
 async function verifyDiscoveryCandidateWithGroq(candidate, itemNum, total, runErrors = []) {
@@ -750,7 +731,7 @@ async function verifyDiscoveryCandidateWithGroq(candidate, itemNum, total, runEr
 
   const focusedJdText = extractRelevantJdText(fullContent, MAX_TEXT_CHARS);
 
-  const prompt = `You are an expert technical recruiter analyzing a web-discovered job page for Software QA / Test Engineering vacancies in Bengaluru / Karnataka, India.
+  const prompt = `You are an expert technical recruiter analyzing a web-discovered job page for Software QA / Test Engineering vacancies in Bangalore (Bengaluru), India.
 
 Candidate Profile:
 - Mid/Senior QA / Software Test Engineer with 4 years and 5 months of software testing experience.
@@ -770,7 +751,7 @@ CRITICAL INSTRUCTIONS:
 4. LOCATION GATE: Accept ONLY roles located in Bengaluru, Bangalore, Karnataka, or Remote (India). STRICTLY REJECT roles based exclusively in other cities (Hyderabad, Pune, Chennai, Mumbai, Gurgaon, Noida, Delhi) or other countries (US, UK, EU, Singapore, etc.).
 5. STRICTLY IGNORE blog posts, articles, testing service pages, training institutes, resumes, or closed listings.
 6. OFFICIAL COMPANY LINK PRIORITY: Inspect the page text and URL carefully. If an official company website career/apply URL (on the company's own domain, NOT greenhouse/lever/ashby/zohorecruit/keka/darwinbox) appears in the text or if the page itself is on the company's official domain, return it in "officialCompanyUrl". Otherwise return null.
-7. EXPERIENCE & STACK SCORING: Extract exact experienceText, minYears, maxYears, matchScore (0-100), and matchingSkills array.
+7. EXPERIENCE & STACK SCORING: Extract exact experienceText, minYears, maxYears, and matchScore (0-100).
 
 Job Page Details:
 Title: ${candidate.title || ''}
@@ -785,12 +766,11 @@ If genuine software QA opening matching location:
   "isMatch": true,
   "companyName": "Company Name",
   "jobTitle": "Exact Job Title",
-  "location": "Bengaluru / Bangalore / Karnataka / Remote (India)",
+  "location": "Bengaluru / Bangalore / Remote (India)",
   "experienceText": "Exact snippet or 'Not specified'",
   "minYears": 3,
   "maxYears": 6,
   "matchScore": 80,
-  "matchingSkills": ["Playwright", "TypeScript", "API"],
   "officialCompanyUrl": "https://company.com/careers/job-id or null"
 }
 If NOT a match:
@@ -827,16 +807,13 @@ If NOT a match:
       return null;
     }
 
-    const location = parsed.location || 'Bengaluru';
-    if (!isKarnatakaOrIndiaRemote(location)) {
+    const location = parsed.location || 'Bangalore';
+    if (!isBangaloreOrIndiaRemote(location)) {
       console.log(`[Phase 2] [${itemNum}/${total}] ⚪ Filtered by location gate: ${parsed.companyName || 'Unknown'} - ${parsed.jobTitle} (${location})`);
       return null;
     }
 
     const matchScore = Math.max(0, Math.min(100, Math.round(Number(parsed.matchScore) || 0)));
-    const matchingSkills = Array.isArray(parsed.matchingSkills)
-      ? parsed.matchingSkills.map(s => String(s).trim()).filter(Boolean)
-      : [];
 
     const directJobLink = resolveOfficialApplyLink({
       companyCareersUrl: '',
@@ -852,7 +829,6 @@ If NOT a match:
       minYears: typeof parsed.minYears === 'number' ? parsed.minYears : null,
       maxYears: typeof parsed.maxYears === 'number' ? parsed.maxYears : null,
       matchScore,
-      matchingSkills,
       directJobLink,
       atsJobUrl: candidate.url,
       underlyingUrl: candidate.url || directJobLink,
@@ -924,9 +900,9 @@ function formatErrorsMarkdown(runErrors) {
 }
 
 /**
- * Generates date-stamped Markdown report for Karnataka (Bengaluru).
+ * Generates date-stamped Markdown report for Bangalore matching Kerala's exact column schema.
  */
-function generateKarnatakaMarkdownReport(newJobs, totalCompaniesChecked, totalCandidatesEvaluated, runErrors = []) {
+function generateBangaloreMarkdownReport(newJobs, totalCompaniesChecked, totalCandidatesEvaluated, runErrors = []) {
   const now = new Date();
   const istDateString = new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'full',
@@ -936,14 +912,14 @@ function generateKarnatakaMarkdownReport(newJobs, totalCompaniesChecked, totalCa
 
   const statusStr = runErrors.length === 0 ? 'Success' : `Completed with ${runErrors.length} Warning/Error(s)`;
 
-  let md = `# Karnataka (Bengaluru) QA Scanner - Verified Active Openings\n\n`;
+  let md = `# Bangalore QA Scanner - Verified Active Openings\n\n`;
   md += `### 📋 Run Summary\n`;
   md += `- **Last Run:** ${istDateString}\n`;
   md += `- **Status:** ${statusStr}\n`;
   md += `- **Total Checked:** ${totalCompaniesChecked} ATS company boards (Greenhouse / Lever / Ashby) + ${totalCandidatesEvaluated} web discovery URLs\n`;
   md += `- **New Openings Found:** ${newJobs.length}\n`;
-  md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (4y 5m Software QA + Stack-Match Scoring)\n`;
-  md += `- **Scope:** Bengaluru / Bangalore, Karnataka & India Remote (Official Company Apply Links Prioritized)\n\n`;
+  md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m Software QA)\n`;
+  md += `- **Scope:** Bengaluru / Bangalore & India Remote (Official Company Apply Links Prioritized)\n\n`;
   md += `---\n\n`;
 
   md += `## 🎯 Brand-New Verified Openings\n\n`;
@@ -951,17 +927,13 @@ function generateKarnatakaMarkdownReport(newJobs, totalCompaniesChecked, totalCa
   if (newJobs.length === 0) {
     md += `*0 new roles found since the last run. All active vacancies are already tracked in the archive.*\n\n`;
   } else {
-    md += `| # | Match Score | Company Name | Job Title | Location | Experience | Matching Skills | Apply Link |\n`;
-    md += `|---|---|---|---|---|---|---|---|\n`;
+    md += `| # | Company Name | Job Title | Location / Park | Experience | Direct Job Link |\n`;
+    md += `|---|---|---|---|---|---|\n`;
     newJobs.forEach((job, idx) => {
       const linkText = job.directJobLink && job.directJobLink.startsWith('http')
-        ? `[Apply / Official Link](${job.directJobLink})`
+        ? `[Apply / View Role](${job.directJobLink})`
         : escapeMd(job.directJobLink || 'N/A');
-      const skillsText = Array.isArray(job.matchingSkills) && job.matchingSkills.length > 0
-        ? escapeMd(job.matchingSkills.join(', '))
-        : '—';
-      const scoreDisplay = typeof job.matchScore === 'number' ? `**${job.matchScore}/100**` : '—';
-      md += `| ${idx + 1} | ${scoreDisplay} | **${escapeMd(job.companyName)}** | ${escapeMd(job.jobTitle)} | ${escapeMd(job.location)} | ${escapeMd(job.experience)} | ${skillsText} | ${linkText} |\n`;
+      md += `| ${idx + 1} | **${escapeMd(job.companyName)}** | ${escapeMd(job.jobTitle)} | ${escapeMd(job.location)} | ${escapeMd(job.experience)} | ${linkText} |\n`;
     });
     md += `\n`;
   }
@@ -970,7 +942,7 @@ function generateKarnatakaMarkdownReport(newJobs, totalCompaniesChecked, totalCa
     md += formatErrorsMarkdown(runErrors);
   }
 
-  md += `---\n*Report generated automatically by Karnataka QA Job Scanner. Sorted by Match Score and delta-filtered against previously seen roles.*\n`;
+  md += `---\n*Report generated automatically by Bangalore QA Job Scanner. Delta-filtered against previously seen roles.*\n`;
 
   return md;
 }
@@ -978,7 +950,7 @@ function generateKarnatakaMarkdownReport(newJobs, totalCompaniesChecked, totalCa
 /**
  * Main execution orchestrating Phase 1 (ATS JSON Fast-Track) and Phase 2 (Tavily Web Discovery).
  */
-async function runKarnatakaScan() {
+async function runBangaloreScan() {
   const startTime = Date.now();
   const dateKey = getIstDateKey();
 
@@ -986,16 +958,16 @@ async function runKarnatakaScan() {
     fs.mkdirSync(RESULTS_DIR, { recursive: true });
   }
 
-  const latestMdFile = path.join(RESULTS_DIR, `KARNATAKA_ROLES_${dateKey}.md`);
-  const latestCsvFile = path.join(RESULTS_DIR, `karnataka_roles_${dateKey}.csv`);
+  const latestMdFile = path.join(RESULTS_DIR, `BANGALORE_ROLES_${dateKey}.md`);
+  const latestCsvFile = path.join(RESULTS_DIR, `bangalore_roles_${dateKey}.csv`);
 
   console.log(`======================================================`);
-  console.log(`Karnataka (Bengaluru) QA Job Scanner & Discovery Runner`);
+  console.log(`Bangalore QA Job Scanner & Web Discovery Runner`);
   console.log(`Run Date (IST): ${dateKey}`);
-  console.log(`Scope: ATS Fast-Track (Greenhouse / Lever / Ashby) + Tavily Bengaluru Web`);
+  console.log(`Scope: ATS Fast-Track (Greenhouse / Lever / Ashby) + Tavily Bangalore Web`);
   console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4y 5m Software QA`);
   console.log(`Pacing Delay: ${INTER_CALL_DELAY_MS / 1000}s | Official Company Link Priority: Enabled`);
-  console.log(`Daily Outputs: results/KARNATAKA_ROLES_${dateKey}.md, results/karnataka_roles_${dateKey}.csv`);
+  console.log(`Daily Outputs: results/BANGALORE_ROLES_${dateKey}.md, results/bangalore_roles_${dateKey}.csv`);
   console.log(`======================================================\n`);
 
   const runErrors = [];
@@ -1030,9 +1002,9 @@ async function runKarnatakaScan() {
       const jobs = await fetchAtsBoardJobs(comp, runErrors);
       const localMatches = jobs.filter(j =>
         isQaTitleCandidate(j.title) &&
-        isKarnatakaOrIndiaRemote(j.location, j)
+        isBangaloreOrIndiaRemote(j.location, j)
       );
-      console.log(`  [${comp.ats.toUpperCase()}] ${comp.name}: ${jobs.length} total jobs -> ${localMatches.length} Bengaluru/India-Remote QA candidates`);
+      console.log(`  [${comp.ats.toUpperCase()}] ${comp.name}: ${jobs.length} total jobs -> ${localMatches.length} Bangalore/India-Remote QA candidates`);
       return localMatches;
     })
   );
@@ -1058,9 +1030,9 @@ async function runKarnatakaScan() {
   console.log(`\nPhase 1 Complete: ${phase1Jobs.length} verified roles from ATS fast-track.`);
 
   // =========================================================================
-  // PHASE 2: Bengaluru Web Discovery (Tavily + Groq)
+  // PHASE 2: Bangalore Web Discovery (Tavily + Groq)
   // =========================================================================
-  console.log(`\n================== PHASE 2: BENGALURU WEB DISCOVERY ==================`);
+  console.log(`\n================== PHASE 2: BANGALORE WEB DISCOVERY ==================`);
   const phase2Jobs = [];
   let uniqueWebCandidatesCount = 0;
   const tavilyApiKey = process.env.TAVILY_API_KEY;
@@ -1070,7 +1042,7 @@ async function runKarnatakaScan() {
     console.log(`⚠️ ${msg}`);
     runErrors.push({ type: 'Configuration Warning', target: 'Phase 2 Discovery', message: msg });
   } else {
-    console.log(`Executing ${TAVILY_SEARCH_QUERIES.length} focused Tavily queries for Bengaluru QA roles...`);
+    console.log(`Executing ${TAVILY_SEARCH_QUERIES.length} focused Tavily queries for Bangalore QA roles...`);
     const candidateUrlMap = new Map();
 
     for (let i = 0; i < TAVILY_SEARCH_QUERIES.length; i++) {
@@ -1166,7 +1138,7 @@ async function runKarnatakaScan() {
     if (isAlreadySeen) {
       console.log(`  [Delta Filter] ⚪ Previously seen: ${job.companyName} - ${job.jobTitle}`);
     } else {
-      console.log(`  [Delta Filter] 🆕 BRAND NEW ROLE (Score ${job.matchScore}/100): ${job.companyName} - ${job.jobTitle} (${job.location})`);
+      console.log(`  [Delta Filter] 🆕 BRAND NEW ROLE: ${job.companyName} - ${job.jobTitle} (${job.location})`);
       brandNewJobs.push(job);
 
       if (urlKey) seenFingerprints.add(urlKey);
@@ -1178,8 +1150,6 @@ async function runKarnatakaScan() {
         companyName: job.companyName,
         jobTitle: job.jobTitle,
         location: job.location,
-        matchScore: job.matchScore,
-        matchingSkills: job.matchingSkills,
         directJobLink: job.directJobLink,
         atsJobUrl: job.atsJobUrl || '',
         firstSeen: nowIso
@@ -1187,17 +1157,17 @@ async function runKarnatakaScan() {
     }
   }
 
-  // Sort brand-new openings descending by matchScore
+  // Sort brand-new openings descending by internal stack matchScore
   brandNewJobs.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
 
   console.log(`\nBrand-new roles discovered this run: ${brandNewJobs.length}`);
 
   // =========================================================================
-  // WRITE DATE-STAMPED OUTPUTS & PERSISTENT ARCHIVE
+  // WRITE DATE-STAMPED OUTPUTS & PERSISTENT ARCHIVE (KERALA SCHEMA)
   // =========================================================================
 
-  // 1. results/KARNATAKA_ROLES_<YYYY-MM-DD>.md
-  const mdContent = generateKarnatakaMarkdownReport(
+  // 1. results/BANGALORE_ROLES_<YYYY-MM-DD>.md
+  const mdContent = generateBangaloreMarkdownReport(
     brandNewJobs,
     totalCompaniesChecked,
     uniqueWebCandidatesCount,
@@ -1206,35 +1176,31 @@ async function runKarnatakaScan() {
   fs.writeFileSync(latestMdFile, mdContent, 'utf8');
   console.log(`Saved daily Markdown report to: ${latestMdFile}`);
 
-  // 2. results/karnataka_roles_<YYYY-MM-DD>.csv
-  const latestCsvHeader = 'Match Score,Company Name,Job Title,Location,Experience,Matching Skills,Apply Link\n';
+  // 2. results/bangalore_roles_<YYYY-MM-DD>.csv
+  const latestCsvHeader = 'Company Name,Job Title,Location,Experience,Direct Job Link\n';
   const latestCsvRows = brandNewJobs.map(job => [
-    escapeCsv(job.matchScore),
     escapeCsv(job.companyName),
     escapeCsv(job.jobTitle),
     escapeCsv(job.location),
     escapeCsv(job.experience),
-    escapeCsv(Array.isArray(job.matchingSkills) ? job.matchingSkills.join('; ') : ''),
     escapeCsv(job.directJobLink)
   ].join(',')).join('\n') + (brandNewJobs.length > 0 ? '\n' : '');
 
   fs.writeFileSync(latestCsvFile, latestCsvHeader + latestCsvRows, 'utf8');
   console.log(`Saved daily CSV results to: ${latestCsvFile} (${brandNewJobs.length} rows)`);
 
-  // 3. Root karnataka_jobs_archive.csv
+  // 3. Root bangalore_jobs_archive.csv
   if (!fs.existsSync(ARCHIVE_CSV_FILE)) {
-    const archiveHeader = 'Match Score,Company Name,Job Title,Location,Experience,Matching Skills,Apply Link,First Seen\n';
+    const archiveHeader = 'Company Name,Job Title,Location,Experience,Direct Job Link,First Seen\n';
     fs.writeFileSync(ARCHIVE_CSV_FILE, archiveHeader, 'utf8');
   }
 
   if (brandNewJobs.length > 0) {
     const archiveRows = brandNewJobs.map(job => [
-      escapeCsv(job.matchScore),
       escapeCsv(job.companyName),
       escapeCsv(job.jobTitle),
       escapeCsv(job.location),
       escapeCsv(job.experience),
-      escapeCsv(Array.isArray(job.matchingSkills) ? job.matchingSkills.join('; ') : ''),
       escapeCsv(job.directJobLink),
       escapeCsv(nowIstString)
     ].join(',')).join('\n') + '\n';
@@ -1245,41 +1211,44 @@ async function runKarnatakaScan() {
     console.log(`No new roles to append to archive: ${ARCHIVE_CSV_FILE}`);
   }
 
-  // 4. Update karnataka_seen_jobs.json
+  // 4. Update bangalore_seen_jobs.json
   fs.writeFileSync(SEEN_JOBS_FILE, JSON.stringify(seenJobs, null, 2), 'utf8');
   console.log(`Updated seen jobs repository: ${SEEN_JOBS_FILE} (${seenJobs.length} tracked jobs)`);
 
   // 5. Send instant Telegram alert
-  const reportUrl = `https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/KARNATAKA_ROLES_${dateKey}.md`;
+  const reportUrl = `https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/BANGALORE_ROLES_${dateKey}.md`;
   await sendTelegramAlert({
-    stateName: 'Karnataka (Bengaluru)',
+    stateName: 'Bangalore',
     dateStr: dateKey,
     newJobs: brandNewJobs,
     errors: runErrors,
     reportUrl
   });
 
+  // 6. Auto-delete daily result files strictly older than 7 days
+  cleanupOldResults(RESULTS_DIR, dateKey);
+
   const elapsedSec = Math.round((Date.now() - startTime) / 1000);
-  console.log(`\n🏁 Karnataka QA Scan completed in ${elapsedSec}s (${(elapsedSec / 60).toFixed(1)} mins).`);
+  console.log(`\n🏁 Bangalore QA Scan completed in ${elapsedSec}s (${(elapsedSec / 60).toFixed(1)} mins).`);
 
   return brandNewJobs;
 }
 
 if (require.main === module) {
-  runKarnatakaScan()
+  runBangaloreScan()
     .then(() => process.exit(0))
     .catch(err => {
-      console.error('Fatal error in runKarnatakaScan:', err);
+      console.error('Fatal error in runBangaloreScan:', err);
       process.exit(1);
     });
 }
 
 module.exports = {
-  runKarnatakaScan,
+  runBangaloreScan,
   fetchAtsBoardJobs,
   isQaTitleCandidate,
   isBlockedJobTitle,
-  isKarnatakaOrIndiaRemote,
+  isBangaloreOrIndiaRemote,
   isExperienceMatch,
   resolveOfficialApplyLink,
   isThirdPartyAtsUrl,
@@ -1287,6 +1256,6 @@ module.exports = {
   normalizeJobUrl,
   stripHtml,
   extractRelevantJdText,
-  generateKarnatakaMarkdownReport,
+  generateBangaloreMarkdownReport,
   getIstDateKey
 };

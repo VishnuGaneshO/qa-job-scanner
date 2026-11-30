@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert } = require('./telegramHelper.js');
+const { cleanupOldResults } = require('./cleanupHelper.js');
 
 // File paths
 const COMPANIES_FILE = path.join(__dirname, 'kerala_companies.json');
@@ -1162,6 +1163,9 @@ async function runKeralaScan() {
     errors: runErrors,
     reportUrl
   });
+
+  // 6. Auto-delete daily result files strictly older than 7 days
+  cleanupOldResults(RESULTS_DIR, dateKey);
 
   const elapsedSec = Math.round((Date.now() - startTime) / 1000);
   console.log(`\n🏁 Kerala QA Scan completed in ${elapsedSec}s (${(elapsedSec / 60).toFixed(1)} mins).`);
