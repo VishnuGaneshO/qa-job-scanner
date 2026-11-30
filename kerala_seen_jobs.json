@@ -338,5 +338,35 @@
     "location": "Technopark",
     "directJobLink": "https://pickyassist.in/careers",
     "firstSeen": "2026-11-29T12:39:10.903Z"
+  },
+  {
+    "urlKey": "https://innovature.ai/careers",
+    "titleKey": "innovaturesoftwarelabspltd:::qaengineer",
+    "fingerprint": "https://innovature.ai/careers",
+    "companyName": "Innovature Software Labs (P) Ltd",
+    "jobTitle": "QA Engineer",
+    "location": "Infopark",
+    "directJobLink": "https://innovature.ai/careers",
+    "firstSeen": "2026-11-30T14:28:44.903Z"
+  },
+  {
+    "urlKey": "https://www.tribalgroup.com/careers",
+    "titleKey": "tribalgroup:::testautomationengineer",
+    "fingerprint": "https://www.tribalgroup.com/careers",
+    "companyName": "Tribal Group",
+    "jobTitle": "Test Automation Engineer",
+    "location": "Remote",
+    "directJobLink": "https://www.tribalgroup.com/careers",
+    "firstSeen": "2026-11-30T14:28:44.903Z"
+  },
+  {
+    "urlKey": "https://www.instagram.com/p/DFrmJv2scoM",
+    "titleKey": "beinexinfopark:::qaengineer",
+    "fingerprint": "https://www.instagram.com/p/DFrmJv2scoM",
+    "companyName": "Beinex Infopark",
+    "jobTitle": "QA Engineer",
+    "location": "Kochi",
+    "directJobLink": "https://www.instagram.com/p/DFrmJv2scoM",
+    "firstSeen": "2026-11-30T14:28:44.903Z"
   }
 ]
