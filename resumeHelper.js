@@ -144,28 +144,31 @@ ${baseResumeTex}`;
 }
 
 /**
- * Extracts and logs LaTeX error details (! lines and last 15 lines) from pdflatex output.
+ * Extracts and logs LaTeX/Tectonic error details (! / error lines and last 15 lines) from stdout/stderr.
  */
-function logPdflatexErrorDetails(compileErr, companyName) {
-  const stdoutStr = compileErr?.stdout ? compileErr.stdout.toString('utf8') : '';
-  const stderrStr = compileErr?.stderr ? compileErr.stderr.toString('utf8') : '';
-  const combined = stdoutStr || stderrStr || compileErr?.message || 'Unknown pdflatex error';
+function logLatexCompileErrorDetails(compileErr, companyName) {
+  const stdoutStr = compileErr?.stdout ? compileErr.stdout.toString('utf8').trim() : '';
+  const stderrStr = compileErr?.stderr ? compileErr.stderr.toString('utf8').trim() : '';
+  const combined = [stdoutStr, stderrStr].filter(Boolean).join('\n') || compileErr?.message || 'Unknown tectonic error';
   const lines = combined.split(/\r?\n/);
 
-  const bangLines = lines.filter(l => l.trim().startsWith('!'));
+  const errorLines = lines.filter(l => {
+    const trimmed = l.trim();
+    return trimmed.startsWith('!') || /^error:/i.test(trimmed);
+  });
   const tailLines = lines.slice(-15).filter(Boolean);
 
-  console.warn(`⚠️ [Resume Helper] pdflatex failed for ${companyName || 'Unknown'}.`);
-  if (bangLines.length > 0) {
-    console.warn(`   LaTeX Error Lines (!):\n   ${bangLines.join('\n   ')}`);
+  console.warn(`⚠️ [Resume Helper] tectonic failed for ${companyName || 'Unknown'}.`);
+  if (errorLines.length > 0) {
+    console.warn(`   LaTeX / Tectonic Error Lines:\n   ${errorLines.join('\n   ')}`);
   }
   if (tailLines.length > 0) {
-    console.warn(`   Last ${tailLines.length} lines of pdflatex output:\n   ${tailLines.join('\n   ')}`);
+    console.warn(`   Last ${tailLines.length} lines of tectonic output:\n   ${tailLines.join('\n   ')}`);
   }
 }
 
 /**
- * Tailors the base LaTeX resume for a single job via Gemini and compiles it to PDF using pdflatex.
+ * Tailors the base LaTeX resume for a single job via Gemini and compiles it to PDF using tectonic.
  * Returns { pdfPath, texPath } on success, or null if skipped/failed. Never throws.
  *
  * @param {Object} job
@@ -210,18 +213,16 @@ async function tailorAndCompileResume(job, tempDir = '/tmp/resumes') {
 
     fs.writeFileSync(texPath, texContent, 'utf8');
 
-    const compileCmd = `pdflatex -interaction=nonstopmode -output-directory="${tempDir}" "${texPath}"`;
-    for (let pass = 1; pass <= 2; pass++) {
-      try {
-        execSync(compileCmd, { encoding: 'utf8', stdio: 'pipe', timeout: 30000 });
-      } catch (compileErr) {
-        const hasValidPdf = fs.existsSync(pdfPath) && fs.statSync(pdfPath).size > 0;
-        if (hasValidPdf) {
-          console.warn(`⚠️ [Resume Helper] pdflatex pass ${pass} exited with minor warnings for ${job?.companyName || 'Unknown'}; PDF was generated.`);
-        } else {
-          logPdflatexErrorDetails(compileErr, job?.companyName);
-          return null;
-        }
+    const compileCmd = `tectonic -o "${tempDir}" "${texPath}"`;
+    try {
+      execSync(compileCmd, { encoding: 'utf8', stdio: 'pipe', timeout: 120000 });
+    } catch (compileErr) {
+      const hasValidPdf = fs.existsSync(pdfPath) && fs.statSync(pdfPath).size > 0;
+      if (hasValidPdf) {
+        console.warn(`⚠️ [Resume Helper] tectonic exited with minor warnings for ${job?.companyName || 'Unknown'}; PDF was generated.`);
+      } else {
+        logLatexCompileErrorDetails(compileErr, job?.companyName);
+        return null;
       }
     }
 
