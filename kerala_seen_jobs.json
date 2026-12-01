@@ -368,5 +368,55 @@
     "location": "Kochi",
     "directJobLink": "https://www.instagram.com/p/DFrmJv2scoM",
     "firstSeen": "2026-11-30T14:28:44.903Z"
+  },
+  {
+    "urlKey": "https://job-boards.greenhouse.io/appnovation/jobs/8959294002",
+    "titleKey": "appnovationtechnologies:::seniorqaengineersdet",
+    "fingerprint": "https://job-boards.greenhouse.io/appnovation/jobs/8959294002",
+    "companyName": "Appnovation Technologies",
+    "jobTitle": "Senior QA Engineer (SDET)",
+    "location": "Remote",
+    "directJobLink": "https://job-boards.greenhouse.io/appnovation/jobs/8959294002",
+    "firstSeen": "2026-12-01T22:25:07.585Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/Gogolook/688f0c4b-1095-4e33-8f09-6be11511d940",
+    "titleKey": "gogolook:::softwaredevelopmentengineerintestsdet",
+    "fingerprint": "https://jobs.lever.co/Gogolook/688f0c4b-1095-4e33-8f09-6be11511d940",
+    "companyName": "Gogolook",
+    "jobTitle": "Software Development Engineer in Test (SDET)",
+    "location": "Remote",
+    "directJobLink": "https://jobs.lever.co/Gogolook/688f0c4b-1095-4e33-8f09-6be11511d940",
+    "firstSeen": "2026-12-01T22:25:07.585Z"
+  },
+  {
+    "urlKey": "https://myinternships.in/jobs/zoho-qa-engineer-sdet-kochi-6678d9",
+    "titleKey": "zoho:::qaengineersdet",
+    "fingerprint": "https://myinternships.in/jobs/zoho-qa-engineer-sdet-kochi-6678d9",
+    "companyName": "Zoho",
+    "jobTitle": "QA Engineer / SDET",
+    "location": "Kochi",
+    "directJobLink": "https://myinternships.in/jobs/zoho-qa-engineer-sdet-kochi-6678d9",
+    "firstSeen": "2026-12-01T22:25:07.585Z"
+  },
+  {
+    "urlKey": "https://careers.bluebrix.health/roles/software-development-engineer-in-test-sdet",
+    "titleKey": "bluebrix:::softwaredevelopmentengineerintestsdet",
+    "fingerprint": "https://careers.bluebrix.health/roles/software-development-engineer-in-test-sdet",
+    "companyName": "Bluebrix",
+    "jobTitle": "Software Development Engineer in Test (SDET)",
+    "location": "Kochi",
+    "directJobLink": "https://careers.bluebrix.health/roles/software-development-engineer-in-test-sdet",
+    "firstSeen": "2026-12-01T22:25:07.585Z"
+  },
+  {
+    "urlKey": "https://qajobsindia.com/job/sdet-manual-tester-api-test-engineer-ginie-digital-india-nov-17",
+    "titleKey": "giniedigital:::sdetmanualtesterapitestengineer",
+    "fingerprint": "https://qajobsindia.com/job/sdet-manual-tester-api-test-engineer-ginie-digital-india-nov-17",
+    "companyName": "Ginie Digital",
+    "jobTitle": "SDET / Manual Tester / API Test Engineer",
+    "location": "Remote",
+    "directJobLink": "https://qajobsindia.com/job/sdet-manual-tester-api-test-engineer-ginie-digital-india-nov-17",
+    "firstSeen": "2026-12-01T22:25:07.585Z"
   }
 ]
