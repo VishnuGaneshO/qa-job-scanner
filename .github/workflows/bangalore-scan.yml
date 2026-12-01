@@ -27,7 +27,7 @@ jobs:
         run: npm ci
 
       - name: Install LaTeX compiler for tailored resumes
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-extra texlive-fonts-recommended
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra
 
       - name: Run Bangalore QA Scanner & Web Discovery
         env:

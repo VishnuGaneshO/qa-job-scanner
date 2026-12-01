@@ -4,7 +4,7 @@ const { execSync } = require('child_process');
 const { sendTelegramDocument, escapeHtml, escapeHtmlAttr } = require('./telegramHelper.js');
 
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-const GEMINI_TIMEOUT_MS = 45000;
+const GEMINI_TIMEOUT_MS = 90000;
 const GEMINI_INTER_CALL_DELAY_MS = 12000;
 const HIGH_MATCH_THRESHOLD = 75;
 const MAX_RESUMES_PER_RUN = 5;
@@ -144,6 +144,27 @@ ${baseResumeTex}`;
 }
 
 /**
+ * Extracts and logs LaTeX error details (! lines and last 15 lines) from pdflatex output.
+ */
+function logPdflatexErrorDetails(compileErr, companyName) {
+  const stdoutStr = compileErr?.stdout ? compileErr.stdout.toString('utf8') : '';
+  const stderrStr = compileErr?.stderr ? compileErr.stderr.toString('utf8') : '';
+  const combined = stdoutStr || stderrStr || compileErr?.message || 'Unknown pdflatex error';
+  const lines = combined.split(/\r?\n/);
+
+  const bangLines = lines.filter(l => l.trim().startsWith('!'));
+  const tailLines = lines.slice(-15).filter(Boolean);
+
+  console.warn(`⚠️ [Resume Helper] pdflatex failed for ${companyName || 'Unknown'}.`);
+  if (bangLines.length > 0) {
+    console.warn(`   LaTeX Error Lines (!):\n   ${bangLines.join('\n   ')}`);
+  }
+  if (tailLines.length > 0) {
+    console.warn(`   Last ${tailLines.length} lines of pdflatex output:\n   ${tailLines.join('\n   ')}`);
+  }
+}
+
+/**
  * Tailors the base LaTeX resume for a single job via Gemini and compiles it to PDF using pdflatex.
  * Returns { pdfPath, texPath } on success, or null if skipped/failed. Never throws.
  *
@@ -179,9 +200,10 @@ async function tailorAndCompileResume(job, tempDir = '/tmp/resumes') {
     const pdfPath = texPath.replace(/\.tex$/i, '.pdf');
 
     const prompt = buildResumeTailoringPrompt(job || {}, baseResumeTex);
-    const { texContent, modelUsed } = await callGeminiWithFallback(prompt, apiKey);
+    const { texContent: rawTex, modelUsed } = await callGeminiWithFallback(prompt, apiKey);
+    const texContent = stripLatexCodeFences(rawTex);
 
-    if (!texContent || !texContent.includes('\\documentclass')) {
+    if (!texContent || !texContent.includes('\\documentclass') || !texContent.includes('\\end{document}')) {
       console.warn(`⚠️ [Resume Helper] Invalid LaTeX output from ${modelUsed} for ${job?.companyName || 'Unknown'}. Skipping.`);
       return null;
     }
@@ -189,15 +211,17 @@ async function tailorAndCompileResume(job, tempDir = '/tmp/resumes') {
     fs.writeFileSync(texPath, texContent, 'utf8');
 
     const compileCmd = `pdflatex -interaction=nonstopmode -output-directory="${tempDir}" "${texPath}"`;
-    try {
-      execSync(compileCmd, { stdio: 'pipe', timeout: 30000 });
-      execSync(compileCmd, { stdio: 'pipe', timeout: 30000 });
-    } catch (compileErr) {
-      // pdflatex can sometimes exit non-zero on minor warnings yet still emit a PDF; check explicitly below
-      if (!fs.existsSync(pdfPath)) {
-        const stderr = compileErr.stderr ? compileErr.stderr.toString().slice(0, 200) : compileErr.message;
-        console.warn(`⚠️ [Resume Helper] pdflatex failed for ${job?.companyName || 'Unknown'}: ${stderr}`);
-        return null;
+    for (let pass = 1; pass <= 2; pass++) {
+      try {
+        execSync(compileCmd, { encoding: 'utf8', stdio: 'pipe', timeout: 30000 });
+      } catch (compileErr) {
+        const hasValidPdf = fs.existsSync(pdfPath) && fs.statSync(pdfPath).size > 0;
+        if (hasValidPdf) {
+          console.warn(`⚠️ [Resume Helper] pdflatex pass ${pass} exited with minor warnings for ${job?.companyName || 'Unknown'}; PDF was generated.`);
+        } else {
+          logPdflatexErrorDetails(compileErr, job?.companyName);
+          return null;
+        }
       }
     }
 
