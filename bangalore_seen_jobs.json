@@ -635,5 +635,93 @@
     "directJobLink": "https://builtin.com/job/quality-analyst-engineer-job-id-2218/2594175",
     "atsJobUrl": "https://builtin.com/job/quality-analyst-engineer-job-id-2218/2594175",
     "firstSeen": "2026-12-01T22:31:25.823Z"
+  },
+  {
+    "urlKey": "https://itron.wd5.myworkdayjobs.com/en-CA/Itron/job/Staff-Software-Engineer--Test_JR103128",
+    "titleKey": "itron:::staffsoftwareengineertest",
+    "fingerprint": "https://itron.wd5.myworkdayjobs.com/en-CA/Itron/job/Staff-Software-Engineer--Test_JR103128",
+    "companyName": "Itron",
+    "jobTitle": "Staff Software Engineer- Test",
+    "location": "Bengaluru",
+    "directJobLink": "https://itron.wd5.myworkdayjobs.com/en-CA/Itron/job/Staff-Software-Engineer--Test_JR103128",
+    "atsJobUrl": "https://itron.wd5.myworkdayjobs.com/en-CA/Itron/job/Staff-Software-Engineer--Test_JR103128",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://calix.wd1.myworkdayjobs.com/en-US/ExternalInternational/job/Senior-Software-Test-Engineer_R-11483",
+    "titleKey": "calix:::seniorsoftwaretestengineer",
+    "fingerprint": "https://calix.wd1.myworkdayjobs.com/en-US/ExternalInternational/job/Senior-Software-Test-Engineer_R-11483",
+    "companyName": "Calix",
+    "jobTitle": "Senior Software Test Engineer",
+    "location": "Bangalore",
+    "directJobLink": "https://calix.wd1.myworkdayjobs.com/en-US/ExternalInternational/job/Senior-Software-Test-Engineer_R-11483",
+    "atsJobUrl": "https://calix.wd1.myworkdayjobs.com/en-US/ExternalInternational/job/Senior-Software-Test-Engineer_R-11483",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://ntst.wd1.myworkdayjobs.com/en-US/Careers/job/QA-Automation-Engineer_R015451",
+    "titleKey": "unknown:::qaautomationengineer",
+    "fingerprint": "https://ntst.wd1.myworkdayjobs.com/en-US/Careers/job/QA-Automation-Engineer_R015451",
+    "companyName": "Unknown",
+    "jobTitle": "QA Automation Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://ntst.wd1.myworkdayjobs.com/en-US/Careers/job/QA-Automation-Engineer_R015451",
+    "atsJobUrl": "https://ntst.wd1.myworkdayjobs.com/en-US/Careers/job/QA-Automation-Engineer_R015451",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://amat.wd1.myworkdayjobs.com/External/job/BangaloreIND/Software-Development-Engineer-in-Test--SDET----Java_R2629831",
+    "titleKey": "amat:::softwaredevelopmentengineerintestsdetjava",
+    "fingerprint": "https://amat.wd1.myworkdayjobs.com/External/job/BangaloreIND/Software-Development-Engineer-in-Test--SDET----Java_R2629831",
+    "companyName": "Amat",
+    "jobTitle": "Software Development Engineer in Test (SDET) – Java",
+    "location": "Bangalore",
+    "directJobLink": "https://amat.wd1.myworkdayjobs.com/External/job/BangaloreIND/Software-Development-Engineer-in-Test--SDET----Java_R2629831",
+    "atsJobUrl": "https://amat.wd1.myworkdayjobs.com/External/job/BangaloreIND/Software-Development-Engineer-in-Test--SDET----Java_R2629831",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/kobie?workplaceType=hybrid",
+    "titleKey": "kobiemarketing:::sdet",
+    "fingerprint": "https://jobs.lever.co/kobie?workplaceType=hybrid",
+    "companyName": "Kobie Marketing",
+    "jobTitle": "SDET",
+    "location": "Bengaluru, Karnataka",
+    "directJobLink": "https://jobs.lever.co/kobie?workplaceType=hybrid",
+    "atsJobUrl": "https://jobs.lever.co/kobie?workplaceType=hybrid",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/kobie?commitment=Full-Time",
+    "titleKey": "kobie:::leadaiqaengineer",
+    "fingerprint": "https://jobs.lever.co/kobie?commitment=Full-Time",
+    "companyName": "Kobie",
+    "jobTitle": "Lead AI QA Engineer",
+    "location": "Bengaluru, Karnataka",
+    "directJobLink": "https://jobs.lever.co/kobie?commitment=Full-Time",
+    "atsJobUrl": "https://jobs.lever.co/kobie?commitment=Full-Time",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/neuron7?commitment=Full+Time",
+    "titleKey": "neuron7:::leadqaautomation",
+    "fingerprint": "https://jobs.lever.co/neuron7?commitment=Full+Time",
+    "companyName": "Neuron 7",
+    "jobTitle": "Lead QA (Automation)",
+    "location": "Bengaluru",
+    "directJobLink": "https://jobs.lever.co/neuron7?commitment=Full+Time",
+    "atsJobUrl": "https://jobs.lever.co/neuron7?commitment=Full+Time",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
+  },
+  {
+    "urlKey": "https://www.amazon.jobs/en/jobs/10595858/quality-assurance-tech-1",
+    "titleKey": "amazon:::qualityassurancetech1",
+    "fingerprint": "https://www.amazon.jobs/en/jobs/10595858/quality-assurance-tech-1",
+    "companyName": "Amazon",
+    "jobTitle": "Quality Assurance Tech 1",
+    "location": "Bengaluru / Bangalore / Remote (India)",
+    "directJobLink": "https://www.amazon.jobs/en/jobs/10595858/quality-assurance-tech-1",
+    "atsJobUrl": "https://www.amazon.jobs/en/jobs/10595858/quality-assurance-tech-1",
+    "firstSeen": "2026-12-04T05:12:18.278Z"
   }
 ]
