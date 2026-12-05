@@ -131,13 +131,20 @@ Target Job Details:
 ${jdSnippet}
 
 STRICT RULES:
-1. Tailor the professional summary, skills section, and bullet points to align naturally with the job description without inventing fake experience, tools, or projects.
-2. Keep the candidate's role title strictly as "Quality Analyst".
-3. Always state total experience as "4 years and 5 months" (never use decimals like 4.5).
-4. Keep Pole To Win experience strictly limited to Android and iOS game testing.
-5. Write in a natural, human tone. Avoid buzzwords and symbols like em-dashes.
-6. Preserve the exact LaTeX structure, packages, macros, and single-page layout from the base resume.
-7. Return ONLY raw, compilable LaTeX code with no markdown code fences and no commentary.
+1. PRESERVE STRUCTURE & ENVIRONMENTS: Keep all custom LaTeX environments (onecolentry, highlights, etc.), packages, macros, section order, spacing, and single-page layout from the base resume intact.
+2. TAILORING & ACCURACY:
+   - Tailor the professional summary, skills section, and bullet points to align naturally with the job description without inventing fake experience, tools, or projects.
+   - Keep the candidate's role title strictly as "Quality Analyst".
+   - Always state total experience as "4 years and 5 months" (never use decimals like 4.5).
+   - Keep Pole To Win experience strictly limited to Android and iOS game testing.
+3. LATEX BOLD KEYWORD HIGHLIGHTING (\\textbf{}):
+   - Professional Summary: Bold (\\textbf{...}) the core role, total experience (\\textbf{4 years and 5 months}), and the 3 to 5 highest-priority tools or domains from the target JD (e.g., \\textbf{Selenium WebDriver (Java)}, \\textbf{Playwright}, \\textbf{REST API Testing}, \\textbf{SQL}).
+   - Technical Skills: Keep skills grouped into clear, scannable categories with bold category labels (e.g., \\textbf{Automation Testing:}) and reorder each category so JD-matching tools appear first.
+   - Experience Bullets (highlights): Inside every experience bullet point, use \\textbf{...} to highlight the key technical skills, tools, methodologies, and measurable impact that match the JD (e.g., \\textbf{Page Object Model (POM)}, \\textbf{TestNG}, \\textbf{Postman}, \\textbf{Azure DevOps}, \\textbf{SQL}, \\textbf{PoS/Retail ERP}).
+   - Balance: Bold 2 to 4 key phrases per bullet. Never bold entire sentences, and never leave experience bullets completely unbolded.
+4. TONE & OUTPUT:
+   - Write in a natural, human tone. Avoid AI buzzwords and symbols like em-dashes.
+   - Return ONLY raw, compilable LaTeX code starting at \\documentclass and ending at \\end{document}, with no markdown code fences and no commentary.
 
 Base Resume LaTeX:
 ${baseResumeTex}`;
