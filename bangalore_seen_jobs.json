@@ -734,5 +734,93 @@
     "directJobLink": "https://www.sutherlandglobal.com/careers",
     "atsJobUrl": "https://jobs.smartrecruiters.com/Sutherland/744000164789020-associate-app-sft-test",
     "firstSeen": "2026-12-05T13:06:44.987Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/Quality-Analyst-Bengaluru-Bangalore-Zyvka-Global-Services-EUNQ7LnM",
+    "titleKey": "zyvkaglobalservices:::qualityanalystmanualtester",
+    "fingerprint": "https://cutshort.io/job/Quality-Analyst-Bengaluru-Bangalore-Zyvka-Global-Services-EUNQ7LnM",
+    "companyName": "Zyvka Global Services",
+    "jobTitle": "Quality Analyst - Manual Tester",
+    "location": "Bengaluru",
+    "directJobLink": "https://cutshort.io/job/Quality-Analyst-Bengaluru-Bangalore-Zyvka-Global-Services-EUNQ7LnM",
+    "atsJobUrl": "https://cutshort.io/job/Quality-Analyst-Bengaluru-Bangalore-Zyvka-Global-Services-EUNQ7LnM",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Jobdost-qOsdaxPW",
+    "titleKey": "ahealthtechstartup:::qaengineer",
+    "fingerprint": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Jobdost-qOsdaxPW",
+    "companyName": "A healthTech Startup",
+    "jobTitle": "QA Engineer",
+    "location": "Bengaluru / Bangalore",
+    "directJobLink": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Jobdost-qOsdaxPW",
+    "atsJobUrl": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Jobdost-qOsdaxPW",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://www.jobaaj.com/job/zoca-ai-test-engineer-bengaluru-bangalore-karnataka-3-to-5-years-1102395",
+    "titleKey": "zoca:::aitestengineer",
+    "fingerprint": "https://www.jobaaj.com/job/zoca-ai-test-engineer-bengaluru-bangalore-karnataka-3-to-5-years-1102395",
+    "companyName": "Zoca",
+    "jobTitle": "AI Test Engineer",
+    "location": "Bengaluru / Bangalore, Karnataka",
+    "directJobLink": "https://www.jobaaj.com/job/zoca-ai-test-engineer-bengaluru-bangalore-karnataka-3-to-5-years-1102395",
+    "atsJobUrl": "https://www.jobaaj.com/job/zoca-ai-test-engineer-bengaluru-bangalore-karnataka-3-to-5-years-1102395",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/Quality-Analyst-Tester-Bengaluru-Bangalore-Vume-Interactive-ls6ZJAWY",
+    "titleKey": "vumeinteractive:::qualityanalysttester",
+    "fingerprint": "https://cutshort.io/job/Quality-Analyst-Tester-Bengaluru-Bangalore-Vume-Interactive-ls6ZJAWY",
+    "companyName": "Vume Interactive",
+    "jobTitle": "Quality Analyst Tester",
+    "location": "Bengaluru",
+    "directJobLink": "https://cutshort.io/job/Quality-Analyst-Tester-Bengaluru-Bangalore-Vume-Interactive-ls6ZJAWY",
+    "atsJobUrl": "https://cutshort.io/job/Quality-Analyst-Tester-Bengaluru-Bangalore-Vume-Interactive-ls6ZJAWY",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Cutshort-Lightning-tUyPuNs3",
+    "titleKey": "juntraxsolutions:::qatestengineermanualautomation",
+    "fingerprint": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Cutshort-Lightning-tUyPuNs3",
+    "companyName": "Juntrax Solutions",
+    "jobTitle": "QA Test Engineer – Manual & Automation",
+    "location": "Bengaluru",
+    "directJobLink": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Cutshort-Lightning-tUyPuNs3",
+    "atsJobUrl": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-Cutshort-Lightning-tUyPuNs3",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-M56Studios-p97t2PUp",
+    "titleKey": "m56studios:::qaengineer",
+    "fingerprint": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-M56Studios-p97t2PUp",
+    "companyName": "M56Studios",
+    "jobTitle": "QA Engineer",
+    "location": "Bengaluru / Bangalore / Remote (India)",
+    "directJobLink": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-M56Studios-p97t2PUp",
+    "atsJobUrl": "https://cutshort.io/job/QA-Engineer-Bengaluru-Bangalore-M56Studios-p97t2PUp",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://careers.cognizant.com/us-en/jobs/00068188441/playwright-automation-test-engineer",
+    "titleKey": "cognizant:::playwrightautomationtestengineer",
+    "fingerprint": "https://careers.cognizant.com/us-en/jobs/00068188441/playwright-automation-test-engineer",
+    "companyName": "Cognizant",
+    "jobTitle": "Playwright Automation Test Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://careers.cognizant.com/us-en/jobs/00068188441/playwright-automation-test-engineer",
+    "atsJobUrl": "https://careers.cognizant.com/us-en/jobs/00068188441/playwright-automation-test-engineer",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://huntyourtribe.com/jobs/jobs-for-selenium",
+    "titleKey": "genpact:::srengineertestautomation",
+    "fingerprint": "https://huntyourtribe.com/jobs/jobs-for-selenium",
+    "companyName": "Genpact",
+    "jobTitle": "Sr. Engineer, Test Automation",
+    "location": "Bengaluru",
+    "directJobLink": "https://huntyourtribe.com/jobs/jobs-for-selenium",
+    "atsJobUrl": "https://huntyourtribe.com/jobs/jobs-for-selenium",
+    "firstSeen": "2026-12-05T18:03:52.653Z"
   }
 ]
