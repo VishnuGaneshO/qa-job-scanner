@@ -428,5 +428,45 @@
     "location": "Remote",
     "directJobLink": "https://jobs.lever.co/oaknorth.ai/171ff121-0e8c-4bbd-bbe5-618010a01067",
     "firstSeen": "2026-12-03T03:13:16.787Z"
+  },
+  {
+    "urlKey": "https://careers.abeltechsoft.com/jobs/Careers/198143000001607020/Quality-Engineering-Analyst",
+    "titleKey": "abeltechsoftprivatelimited:::qualityengineeringanalyst",
+    "fingerprint": "https://careers.abeltechsoft.com/jobs/Careers/198143000001607020/Quality-Engineering-Analyst",
+    "companyName": "Abel Techsoft Private Limited",
+    "jobTitle": "Quality Engineering Analyst",
+    "location": "Infopark",
+    "directJobLink": "https://careers.abeltechsoft.com/jobs/Careers/198143000001607020/Quality-Engineering-Analyst?source=CareerSite",
+    "firstSeen": "2026-12-05T12:54:37.337Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/Senior-Test-Engineer-Test-Lead-Calicut-Kozhikode-Calicut-Coddle-Technologies-Pvt-Ltd--aemeAku1",
+    "titleKey": "coddletechnologies:::seniortestengineertestlead",
+    "fingerprint": "https://cutshort.io/job/Senior-Test-Engineer-Test-Lead-Calicut-Kozhikode-Calicut-Coddle-Technologies-Pvt-Ltd--aemeAku1",
+    "companyName": "Coddle Technologies",
+    "jobTitle": "Senior Test Engineer-Test Lead",
+    "location": "Kozhikode / Calicut",
+    "directJobLink": "https://cutshort.io/job/Senior-Test-Engineer-Test-Lead-Calicut-Kozhikode-Calicut-Coddle-Technologies-Pvt-Ltd--aemeAku1",
+    "firstSeen": "2026-12-05T12:54:37.337Z"
+  },
+  {
+    "urlKey": "https://cutshort.io/job/QA-Engineer-Urgent-Opening-Govt-Cyber-park-Calicut-Kozhikode-Calicut-Lilac-Infotech-DfmO3TAc",
+    "titleKey": "acinfotech:::qaengineer",
+    "fingerprint": "https://cutshort.io/job/QA-Engineer-Urgent-Opening-Govt-Cyber-park-Calicut-Kozhikode-Calicut-Lilac-Infotech-DfmO3TAc",
+    "companyName": "AC INFOTECH",
+    "jobTitle": "QA Engineer",
+    "location": "Kozhikode / Calicut / Kerala",
+    "directJobLink": "https://cutshort.io/job/QA-Engineer-Urgent-Opening-Govt-Cyber-park-Calicut-Kozhikode-Calicut-Lilac-Infotech-DfmO3TAc",
+    "firstSeen": "2026-12-05T12:54:37.337Z"
+  },
+  {
+    "urlKey": "https://infopark.in/companies-job",
+    "titleKey": "scasyssoftwaresolutionsprivatelimited:::qatester",
+    "fingerprint": "https://infopark.in/companies-job",
+    "companyName": "Scasys Software Solutions Private Limited",
+    "jobTitle": "QA Tester",
+    "location": "Kochi, Kerala",
+    "directJobLink": "https://infopark.in/companies-job",
+    "firstSeen": "2026-12-05T12:54:37.337Z"
   }
 ]
