@@ -14,9 +14,14 @@ const SEEN_JOBS_FILE = path.join(__dirname, 'bangalore_seen_jobs.json');
 const RESULTS_DIR = path.join(__dirname, 'results');
 
 // Fetch & token limits
-const ATS_FETCH_TIMEOUT_MS = 12000;
+const ATS_FETCH_TIMEOUT_MS = 15000;
+const STANDARD_ATS_CONCURRENCY = 15;
 const PAGE_FETCH_TIMEOUT_MS = 8000;
+const LIVE_CHECK_TIMEOUT_MS = 10000;
+const WORKDAY_PACE_MS = 1000;
+const MAX_ATS_AGE_DAYS = 30;
 const MAX_TEXT_CHARS = 2500;
+const WORKDAY_SEARCH_TERMS = ['QA', 'SDET', 'Test Engineer'];
 
 // Tavily search configuration
 const TAVILY_API_URL = 'https://api.tavily.com/search';
@@ -31,18 +36,37 @@ const EXCLUDE_DOMAINS = [
   'timesjobs.com',
   'ambitionbox.com',
   'jooble.org',
-  'simplyhired.co.in'
+  'simplyhired.co.in',
+  'builtin.com',
+  'wellfound.com',
+  'instahyre.com',
+  'cutshort.io',
+  'hirist.tech',
+  'internshala.com',
+  'weekday.works',
+  'apna.co',
+  'ziprecruiter.com',
+  'monsterindia.com'
 ];
 
-// 7 targeted Tavily queries for Bangalore QA openings
+// 6 targeted Tavily queries covering official company career pages and direct ATS boards only
 const TAVILY_SEARCH_QUERIES = [
   'site:myworkdayjobs.com ("QA" OR "Quality" OR "SDET" OR "Test Engineer") ("Bengaluru" OR "Bangalore")',
   '(site:boards.greenhouse.io OR site:jobs.lever.co OR site:jobs.ashbyhq.com) ("QA" OR "SDET" OR "Test Engineer" OR "Quality Analyst") ("Bengaluru" OR "Bangalore")',
   'site:jobs.smartrecruiters.com ("QA" OR "Quality" OR "SDET" OR "Test Engineer") ("Bengaluru" OR "Bangalore")',
   '(site:zohorecruit.in OR site:keka.com OR site:darwinbox.in) ("QA" OR "Quality Analyst" OR "Test Engineer" OR "SDET") ("Bengaluru" OR "Bangalore")',
   '("Quality Analyst" OR "QA Engineer" OR "Test Engineer") ("Bengaluru" OR "Bangalore") ("careers" OR "apply")',
-  '("SDET" OR "Automation Engineer" OR "Playwright" OR "Selenium") ("Bengaluru" OR "Bangalore") ("careers" OR "jobs")',
-  'site:builtin.com ("QA" OR "SDET" OR "Test Engineer" OR "Quality Analyst") ("Bengaluru" OR "Bangalore")'
+  '("SDET" OR "Automation Engineer" OR "Playwright" OR "Selenium") ("Bengaluru" OR "Bangalore") ("careers" OR "jobs")'
+];
+
+const EXPIRED_JOB_MARKERS = [
+  'no longer accepting applications',
+  'position has been filled',
+  'job has expired',
+  'this job is closed',
+  'job not found',
+  'posting has been closed',
+  'no longer available'
 ];
 
 // Third-party ATS / job-board domains (lower priority than official company website domains)
@@ -345,10 +369,141 @@ async function fetchPageTextWithTimeout(url, timeoutMs = PAGE_FETCH_TIMEOUT_MS) 
 }
 
 /**
- * Normalizes jobs from Greenhouse, Lever, Ashby, or SmartRecruiters API responses.
+ * Checks whether an ATS job posting is fresh (within maxAgeDays, default 30 days).
+ * Supports Greenhouse (updated_at), Lever (createdAt epoch ms), Ashby (publishedAt),
+ * SmartRecruiters (releasedDate), and Workday (postedOn text).
+ */
+function isJobFresh(job, referenceNow = new Date(), maxAgeDays = MAX_ATS_AGE_DAYS) {
+  if (!job) return true;
+  const ats = String(job.ats || '').toLowerCase();
+
+  // Workday relative date string ("Posted Today", "Posted Yesterday", "Posted 5 Days Ago", "Posted 30+ Days Ago")
+  if (ats === 'workday' || typeof job.postedOn === 'string') {
+    const raw = String(job.postedOn || '').trim().toLowerCase();
+    if (!raw) return true;
+    if (/\bposted\s+today\b|\btoday\b/.test(raw)) return true;
+    if (/\bposted\s+yesterday\b|\byesterday\b/.test(raw)) return true;
+
+    const plusMatch = raw.match(/(\d+)\+\s*days?\s*ago/i);
+    if (plusMatch) {
+      return Number(plusMatch[1]) < maxAgeDays;
+    }
+
+    const daysMatch = raw.match(/(\d+)\s*days?\s*ago/i);
+    if (daysMatch) {
+      return Number(daysMatch[1]) <= maxAgeDays;
+    }
+
+    return true;
+  }
+
+  const rawTimestamp = job.postedAt;
+  if (rawTimestamp === null || rawTimestamp === undefined || rawTimestamp === '') {
+    return true;
+  }
+
+  let postedMs = NaN;
+  if (typeof rawTimestamp === 'number') {
+    postedMs = rawTimestamp;
+  } else {
+    postedMs = Date.parse(String(rawTimestamp));
+  }
+
+  if (isNaN(postedMs)) {
+    return true;
+  }
+
+  const ageDays = (referenceNow.getTime() - postedMs) / (1000 * 60 * 60 * 24);
+  return ageDays <= maxAgeDays;
+}
+
+/**
+ * Returns true if page text contains expired/closed job markers.
+ */
+function isExpiredJobContent(text) {
+  if (!text) return false;
+  const lower = String(text).toLowerCase();
+  return EXPIRED_JOB_MARKERS.some(marker => lower.includes(marker));
+}
+
+/**
+ * Returns true if a specific job posting URL redirected back to a generic /careers or /jobs root page.
+ */
+function isRedirectedToGenericRoot(originalUrl, finalUrl) {
+  if (!originalUrl || !finalUrl) return false;
+  try {
+    const origPath = new URL(originalUrl).pathname.replace(/\/+$/, '').toLowerCase();
+    const finalPath = new URL(finalUrl).pathname.replace(/\/+$/, '').toLowerCase();
+
+    if (!origPath || origPath === finalPath) return false;
+
+    const genericRootRegex = /^(\/[a-z]{2}(-[a-z]{2})?)?\/(careers?|jobs?|openings?|vacancies?|join-us|work-with-us)?$/i;
+    const origIsGeneric = genericRootRegex.test(origPath);
+    const finalIsGeneric = genericRootRegex.test(finalPath);
+
+    return !origIsGeneric && finalIsGeneric;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Live HTTP fetch check for Tavily URLs (10s timeout) before calling Groq.
+ * Rejects 404/410/>=500, redirects from specific postings back to generic /careers or /jobs roots,
+ * and pages containing expired job markers.
+ */
+async function checkLiveTavilyUrl(rawUrl, timeoutMs = LIVE_CHECK_TIMEOUT_MS) {
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    return { ok: false, reason: 'Invalid URL' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(rawUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+      }
+    });
+
+    if (res.status === 404 || res.status === 410 || res.status >= 500) {
+      return { ok: false, reason: `HTTP ${res.status}` };
+    }
+
+    if (isRedirectedToGenericRoot(rawUrl, res.url)) {
+      return { ok: false, reason: `Redirected from posting to generic root (${res.url})` };
+    }
+
+    const html = await res.text();
+    const pageText = stripHtml(html);
+
+    if (isExpiredJobContent(pageText)) {
+      return { ok: false, reason: 'Expired/closed job marker detected' };
+    }
+
+    return { ok: true, finalUrl: res.url, pageText };
+  } catch (err) {
+    const msg = err && err.name === 'AbortError' ? 'Timeout after 10s' : (err.message || String(err));
+    return { ok: false, reason: `Fetch failed (${msg})` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Normalizes jobs from Greenhouse, Lever, Ashby, SmartRecruiters, or Workday API responses.
  */
 async function fetchAtsBoardJobs(company, runErrors = []) {
   const ats = String(company.ats || '').toLowerCase().trim();
+
+  if (ats === 'workday') {
+    return fetchWorkdayBoardJobs(company, runErrors);
+  }
+
   const token = String(company.boardToken || '').trim();
   if (!ats || !token) {
     console.warn(`  [ATS Skip] ${company.name}: Missing ats or boardToken.`);
@@ -399,6 +554,7 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
         country: '',
         workplaceType: '',
         isRemote: /\bremote\b/i.test(loc),
+        postedAt: j.updated_at || null,
         atsJobUrl: j.absolute_url || '',
         jdText: stripHtml(j.content || '')
       });
@@ -428,6 +584,7 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
         country: j.country || '',
         workplaceType: j.workplaceType || '',
         isRemote: String(j.workplaceType || '').toLowerCase() === 'remote' || /\bremote\b/i.test(loc),
+        postedAt: typeof j.createdAt === 'number' ? j.createdAt : null,
         atsJobUrl: j.hostedUrl || j.applyUrl || '',
         jdText: fullJd
       });
@@ -450,6 +607,7 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
         country: j.address?.postalAddress?.addressCountry || '',
         workplaceType: j.workplaceType || '',
         isRemote: Boolean(j.isRemote) || /\bremote\b/i.test(loc),
+        postedAt: j.publishedAt || null,
         atsJobUrl: j.jobUrl || j.applyUrl || '',
         jdText
       });
@@ -474,12 +632,13 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
         country,
         workplaceType: locObj.hybrid ? 'hybrid' : (locObj.remote ? 'remote' : ''),
         isRemote,
+        postedAt: j.releasedDate || null,
         atsJobUrl: j.id ? `https://jobs.smartrecruiters.com/${encodeURIComponent(token)}/${j.id}` : '',
         jdText: ''
       };
 
-      // Filter locally FIRST before fetching full posting details
-      if (j.id && isQaTitleCandidate(title) && isBangaloreOrIndiaRemote(loc, baseItem)) {
+      // Filter locally FIRST (title, location, and 30-day freshness) before fetching full posting details
+      if (j.id && isQaTitleCandidate(title) && isBangaloreOrIndiaRemote(loc, baseItem) && isJobFresh(baseItem)) {
         const detailUrl = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(token)}/postings/${encodeURIComponent(j.id)}`;
         const detailRes = await fetchJsonWithTimeout(detailUrl);
         if (detailRes.ok && detailRes.data) {
@@ -499,6 +658,133 @@ async function fetchAtsBoardJobs(company, runErrors = []) {
 
       normalized.push(baseItem);
     }
+  }
+
+  return normalized;
+}
+
+/**
+ * Fetches Workday CXS JSON postings for search terms ["QA", "SDET", "Test Engineer"],
+ * deduplicates by externalPath, filters locally, and fetches full details for passing roles.
+ */
+async function fetchWorkdayBoardJobs(company, runErrors = []) {
+  const { workdayHost, tenant, board } = company;
+  if (!workdayHost || !tenant || !board) {
+    console.warn(`  [Workday Skip] ${company.name}: Missing workdayHost, tenant, or board.`);
+    return [];
+  }
+
+  const listEndpoint = `https://${workdayHost}/wday/cxs/${encodeURIComponent(tenant)}/${encodeURIComponent(board)}/jobs`;
+  const byExternalPath = new Map();
+
+  for (const term of WORKDAY_SEARCH_TERMS) {
+    let attemptOk = false;
+    let lastStatus = 0;
+    let lastErr = '';
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ATS_FETCH_TIMEOUT_MS);
+      try {
+        const res = await fetch(listEndpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+            'Origin': `https://${workdayHost}`,
+            'Referer': `https://${workdayHost}/${board}`
+          },
+          body: JSON.stringify({
+            appliedFacets: {},
+            limit: 20,
+            offset: 0,
+            searchText: term
+          })
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const postings = Array.isArray(data?.jobPostings) ? data.jobPostings : [];
+          for (const p of postings) {
+            if (p && p.externalPath && !byExternalPath.has(p.externalPath)) {
+              byExternalPath.set(p.externalPath, p);
+            }
+          }
+          attemptOk = true;
+          break;
+        }
+
+        lastStatus = res.status;
+        if (res.status === 429 && attempt === 1) {
+          await new Promise(r => setTimeout(r, 3000));
+          continue;
+        }
+        break;
+      } catch (err) {
+        lastErr = err.message || String(err);
+        break;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    if (!attemptOk && lastStatus !== 0) {
+      const msg = `Workday HTTP ${lastStatus} for term "${term}" (${workdayHost}/${board})`;
+      console.warn(`  [Workday Warning] ${company.name}: ${msg}`);
+      runErrors.push({ type: 'ATS Fetch Warning', target: company.name, message: msg });
+      if (lastStatus === 404 || lastStatus === 429) {
+        return [];
+      }
+    } else if (!attemptOk && lastErr) {
+      const msg = `Workday fetch error for term "${term}": ${lastErr}`;
+      console.warn(`  [Workday Warning] ${company.name}: ${msg}`);
+      runErrors.push({ type: 'ATS Fetch Warning', target: company.name, message: msg });
+      return [];
+    }
+  }
+
+  const normalized = [];
+  for (const p of byExternalPath.values()) {
+    const title = p.title || '';
+    const loc = p.locationsText || 'Unspecified';
+    const summaryPostedOn = p.postedOn || '';
+    const baseItem = {
+      companyName: company.name,
+      careersUrl: company.careersUrl,
+      ats: 'Workday',
+      title,
+      location: loc,
+      country: /\bindia\b/i.test(loc) ? 'IN' : '',
+      workplaceType: /\bremote\b/i.test(loc) ? 'remote' : '',
+      isRemote: /\bremote\b/i.test(loc),
+      postedOn: summaryPostedOn,
+      atsJobUrl: `https://${workdayHost}/en-US/${board}${p.externalPath}`,
+      jdText: ''
+    };
+
+    // Local pre-filter BEFORE fetching full Workday job details
+    if (isQaTitleCandidate(title) && isBangaloreOrIndiaRemote(loc, baseItem) && isJobFresh(baseItem)) {
+      const detailEndpoint = `https://${workdayHost}/wday/cxs/${encodeURIComponent(tenant)}/${encodeURIComponent(board)}${p.externalPath}`;
+      const detRes = await fetchJsonWithTimeout(detailEndpoint);
+      if (detRes.ok && detRes.data?.jobPostingInfo) {
+        const info = detRes.data.jobPostingInfo;
+        baseItem.jdText = stripHtml(info.jobDescription || '');
+        baseItem.postedOn = info.postedOn || baseItem.postedOn;
+        if (info.location) {
+          baseItem.location = info.location;
+        }
+      } else {
+        const detMsg = detRes.status
+          ? `HTTP ${detRes.status} on Workday detail ${p.externalPath}`
+          : `Workday detail error: ${detRes.error || 'unknown'}`;
+        console.warn(`  [Workday Detail Warning] ${company.name}: ${detMsg}`);
+        runErrors.push({ type: 'ATS Detail Warning', target: `${company.name} (${p.externalPath})`, message: detMsg });
+      }
+    }
+
+    normalized.push(baseItem);
   }
 
   return normalized;
@@ -910,7 +1196,7 @@ function generateBangaloreMarkdownReport(newJobs, totalCompaniesChecked, totalCa
   md += `### 📋 Run Summary\n`;
   md += `- **Last Run:** ${istDateString}\n`;
   md += `- **Status:** ${statusStr}\n`;
-  md += `- **Total Checked:** ${totalCompaniesChecked} ATS company boards (Greenhouse / Lever / Ashby / SmartRecruiters) + ${totalCandidatesEvaluated} web discovery URLs\n`;
+  md += `- **Total Checked:** ${totalCompaniesChecked} ATS company boards (Greenhouse / Lever / Ashby / SmartRecruiters / Workday) + ${totalCandidatesEvaluated} web discovery URLs\n`;
   md += `- **New Openings Found:** ${newJobs.length}\n`;
   md += `- **AI Verification:** Groq Multi-Model Fallback (\`${FALLBACK_MODELS.join('` / `')}\`) (Strict filter for 4y 5m Software QA)\n`;
   md += `- **Scope:** Bengaluru / Bangalore & India Remote (Official Company Apply Links Prioritized)\n\n`;
@@ -958,7 +1244,7 @@ async function runBangaloreScan() {
   console.log(`======================================================`);
   console.log(`Bangalore QA Job Scanner & Web Discovery Runner`);
   console.log(`Run Date (IST): ${dateKey}`);
-  console.log(`Scope: ATS Fast-Track (Greenhouse / Lever / Ashby / SmartRecruiters) + Tavily Bangalore Web`);
+  console.log(`Scope: ATS Fast-Track (Greenhouse / Lever / Ashby / SmartRecruiters / Workday) + Tavily Bangalore Web`);
   console.log(`AI Models: ${FALLBACK_MODELS.join(' -> ')} | Filter: 4y 5m Software QA`);
   console.log(`Pacing Delay: ${INTER_CALL_DELAY_MS / 1000}s | Official Company Link Priority: Enabled`);
   console.log(`Daily Outputs: results/BANGALORE_ROLES_${dateKey}.md, results/bangalore_roles_${dateKey}.csv`);
@@ -1004,30 +1290,60 @@ async function runBangaloreScan() {
 
   console.log(`Loaded ${allCompanies.length} companies from ${path.basename(COMPANIES_FILE)}. Scanning ${totalCompaniesChecked} (${appliedSkippedCount} skipped via applied.json)...\n`);
 
+  let staleFilteredCount = 0;
   const prefilteredAtsCandidates = [];
-  const boardResults = await Promise.all(
-    companies.map(async (comp) => {
-      const jobs = await fetchAtsBoardJobs(comp, runErrors);
-      const localMatches = jobs.filter(j => {
-        if (!isQaTitleCandidate(j.title) || !isBangaloreOrIndiaRemote(j.location, j)) {
-          return false;
-        }
-        if (isUrlIgnored(j.atsJobUrl)) {
-          appliedSkippedCount++;
-          console.log(`  [Applied Filter] 🚫 Skipping ignored ATS URL in Phase 1: ${j.atsJobUrl}`);
-          return false;
-        }
-        return true;
-      });
-      console.log(`  [${comp.ats.toUpperCase()}] ${comp.name}: ${jobs.length} total jobs -> ${localMatches.length} Bangalore/India-Remote QA candidates`);
-      return localMatches;
-    })
-  );
+  const standardCompanies = companies.filter(c => String(c.ats || '').toLowerCase() !== 'workday');
+  const workdayCompanies = companies.filter(c => String(c.ats || '').toLowerCase() === 'workday');
 
-  for (const list of boardResults) {
+  function filterLocalCompanyJobs(comp, jobs) {
+    let localStaleCount = 0;
+    const localMatches = jobs.filter(j => {
+      if (!isQaTitleCandidate(j.title) || !isBangaloreOrIndiaRemote(j.location, j)) {
+        return false;
+      }
+      if (!isJobFresh(j)) {
+        staleFilteredCount++;
+        localStaleCount++;
+        return false;
+      }
+      if (isUrlIgnored(j.atsJobUrl)) {
+        appliedSkippedCount++;
+        console.log(`  [Applied Filter] 🚫 Skipping ignored ATS URL in Phase 1: ${j.atsJobUrl}`);
+        return false;
+      }
+      return true;
+    });
+    const staleNote = localStaleCount > 0 ? ` (${localStaleCount} stale >30d skipped)` : '';
+    console.log(`  [${String(comp.ats || '').toUpperCase()}] ${comp.name}: ${jobs.length} total jobs -> ${localMatches.length} fresh QA candidates${staleNote}`);
+    return localMatches;
+  }
+
+  const standardResults = [];
+  for (let i = 0; i < standardCompanies.length; i += STANDARD_ATS_CONCURRENCY) {
+    const batch = standardCompanies.slice(i, i + STANDARD_ATS_CONCURRENCY);
+    const batchRes = await Promise.all(
+      batch.map(async (comp) => {
+        const jobs = await fetchAtsBoardJobs(comp, runErrors);
+        return filterLocalCompanyJobs(comp, jobs);
+      })
+    );
+    standardResults.push(...batchRes);
+  }
+  for (const list of standardResults) {
     prefilteredAtsCandidates.push(...list);
   }
 
+  // Serialize Workday requests with pacing to avoid IP-level HTTP 429 throttling
+  for (let idx = 0; idx < workdayCompanies.length; idx++) {
+    if (idx > 0) {
+      await new Promise(r => setTimeout(r, WORKDAY_PACE_MS));
+    }
+    const comp = workdayCompanies[idx];
+    const jobs = await fetchAtsBoardJobs(comp, runErrors);
+    prefilteredAtsCandidates.push(...filterLocalCompanyJobs(comp, jobs));
+  }
+
+  console.log(`🕰️ [Freshness Filter] Skipped ${staleFilteredCount} stale/ghost ATS job(s) strictly older than ${MAX_ATS_AGE_DAYS} days.`);
   console.log(`\nPhase 1 Local Pre-Filter Complete: ${prefilteredAtsCandidates.length} candidates queued for Groq verification.\n`);
 
   const phase1Jobs = [];
@@ -1084,12 +1400,24 @@ async function runBangaloreScan() {
     uniqueWebCandidatesCount = uniqueCandidates.length;
     console.log(`\nFound ${uniqueCandidates.length} unique candidate URLs from Tavily discovery.\n`);
 
+    let deadTavilyCount = 0;
     for (let i = 0; i < uniqueCandidates.length; i++) {
       const candidate = uniqueCandidates[i];
       if (isUrlIgnored(candidate.url)) {
         appliedSkippedCount++;
         console.log(`[Phase 2] [${i + 1}/${uniqueCandidates.length}] 🚫 Skipped ignored URL (applied.json): ${candidate.url}`);
         continue;
+      }
+
+      const liveCheck = await checkLiveTavilyUrl(candidate.url, LIVE_CHECK_TIMEOUT_MS);
+      if (!liveCheck.ok) {
+        deadTavilyCount++;
+        console.log(`[Phase 2] [${i + 1}/${uniqueCandidates.length}] 🪦 Rejected by live-check gate: ${candidate.url} (${liveCheck.reason})`);
+        continue;
+      }
+
+      if (!candidate.raw_content && liveCheck.pageText) {
+        candidate.raw_content = liveCheck.pageText;
       }
 
       const verifiedJob = await verifyDiscoveryCandidateWithGroq(
@@ -1113,6 +1441,7 @@ async function runBangaloreScan() {
       }
     }
 
+    console.log(`🪦 [Live-Check Gate] Rejected ${deadTavilyCount} dead/expired Tavily URL(s).`);
     console.log(`Phase 2 Complete: ${phase2Jobs.length} verified roles from web discovery.`);
   }
 
@@ -1294,6 +1623,11 @@ if (require.main === module) {
 module.exports = {
   runBangaloreScan,
   fetchAtsBoardJobs,
+  fetchWorkdayBoardJobs,
+  isJobFresh,
+  checkLiveTavilyUrl,
+  isExpiredJobContent,
+  isRedirectedToGenericRoot,
   isQaTitleCandidate,
   isBlockedJobTitle,
   isBangaloreOrIndiaRemote,
