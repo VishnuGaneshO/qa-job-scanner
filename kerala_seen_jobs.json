@@ -468,5 +468,25 @@
     "location": "Kochi, Kerala",
     "directJobLink": "https://infopark.in/companies-job",
     "firstSeen": "2026-12-05T12:54:37.337Z"
+  },
+  {
+    "urlKey": "https://www.kefitech.com/career",
+    "titleKey": "kefitechsolutionspltd:::testengineerbankingdomain",
+    "fingerprint": "https://www.kefitech.com/career",
+    "companyName": "Kefi Tech Solutions (P) Ltd",
+    "jobTitle": "Test Engineer – Banking Domain",
+    "location": "Technopark",
+    "directJobLink": "https://www.kefitech.com/career/",
+    "firstSeen": "2026-12-06T12:51:13.381Z"
+  },
+  {
+    "urlKey": "https://bebee.com/in/jobs/role/qa-engineer/kochi",
+    "titleKey": "bebee:::qaengineerkochi",
+    "fingerprint": "https://bebee.com/in/jobs/role/qa-engineer/kochi",
+    "companyName": "beBee",
+    "jobTitle": "QA Engineer — Kochi",
+    "location": "Kochi",
+    "directJobLink": "https://bebee.com/in/jobs/role/qa-engineer/kochi",
+    "firstSeen": "2026-12-06T12:51:13.381Z"
   }
 ]
