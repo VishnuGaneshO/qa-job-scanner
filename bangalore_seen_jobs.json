@@ -822,5 +822,115 @@
     "directJobLink": "https://huntyourtribe.com/jobs/jobs-for-selenium",
     "atsJobUrl": "https://huntyourtribe.com/jobs/jobs-for-selenium",
     "firstSeen": "2026-12-05T18:03:52.653Z"
+  },
+  {
+    "urlKey": "https://jobs.smartrecruiters.com/SWIGGY/6000000001636510-lead-software-dev-engineering-in-test",
+    "titleKey": "swiggy:::leadsoftwaredevengineeringintest",
+    "fingerprint": "https://jobs.smartrecruiters.com/SWIGGY/6000000001636510-lead-software-dev-engineering-in-test",
+    "companyName": "Swiggy",
+    "jobTitle": "Lead Software Dev Engineering in Test",
+    "location": "Bengaluru",
+    "directJobLink": "https://careers.swiggy.com/",
+    "atsJobUrl": "https://jobs.smartrecruiters.com/SWIGGY/6000000001636510-lead-software-dev-engineering-in-test",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://job-boards.greenhouse.io/newrelic/jobs/5424222008",
+    "titleKey": "newrelic:::seniorqaengineerfinancialsystemsrevenuelifecycle",
+    "fingerprint": "https://job-boards.greenhouse.io/newrelic/jobs/5424222008",
+    "companyName": "New Relic",
+    "jobTitle": "Senior QA Engineer - Financial Systems & Revenue Lifecycle",
+    "location": "Bangalore, India",
+    "directJobLink": "https://newrelic.com/about/culture",
+    "atsJobUrl": "https://job-boards.greenhouse.io/newrelic/jobs/5424222008",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://o9solutions.wd5.myworkdayjobs.com/o9SolutionsExternal/job/Bangalore-Karnataka-India/QA-Engineer-II_JR101926-1",
+    "titleKey": "o9solutions:::qaengineerii",
+    "fingerprint": "https://o9solutions.wd5.myworkdayjobs.com/o9SolutionsExternal/job/Bangalore-Karnataka-India/QA-Engineer-II_JR101926-1",
+    "companyName": "o9 Solutions",
+    "jobTitle": "QA Engineer II",
+    "location": "Bengaluru",
+    "directJobLink": "https://o9solutions.wd5.myworkdayjobs.com/o9SolutionsExternal/job/Bangalore-Karnataka-India/QA-Engineer-II_JR101926-1",
+    "atsJobUrl": "https://o9solutions.wd5.myworkdayjobs.com/o9SolutionsExternal/job/Bangalore-Karnataka-India/QA-Engineer-II_JR101926-1",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://nasdaq.wd1.myworkdayjobs.com/Global_External_Site/job/India---Bangalore---Karnataka/QA-Test-Engineer--Pre--Trade-Risk-_R0026904-1",
+    "titleKey": "nasdaq:::qatestengineerpretraderisk",
+    "fingerprint": "https://nasdaq.wd1.myworkdayjobs.com/Global_External_Site/job/India---Bangalore---Karnataka/QA-Test-Engineer--Pre--Trade-Risk-_R0026904-1",
+    "companyName": "Nasdaq",
+    "jobTitle": "QA Test Engineer (Pre -Trade Risk)",
+    "location": "Bengaluru",
+    "directJobLink": "https://nasdaq.wd1.myworkdayjobs.com/Global_External_Site/job/India---Bangalore---Karnataka/QA-Test-Engineer--Pre--Trade-Risk-_R0026904-1",
+    "atsJobUrl": "https://nasdaq.wd1.myworkdayjobs.com/Global_External_Site/job/India---Bangalore---Karnataka/QA-Test-Engineer--Pre--Trade-Risk-_R0026904-1",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://broadridge.wd5.myworkdayjobs.com/en-US/Careers/job/Senior-Member-Technical---SDET-with-Playwright---Bangalore---Hybrid_JR1079305",
+    "titleKey": "broadridge:::seniormembertechnicalsdetwithplaywrightbangalorehybrid",
+    "fingerprint": "https://broadridge.wd5.myworkdayjobs.com/en-US/Careers/job/Senior-Member-Technical---SDET-with-Playwright---Bangalore---Hybrid_JR1079305",
+    "companyName": "Broadridge",
+    "jobTitle": "Senior Member Technical - SDET with Playwright - Bangalore - Hybrid",
+    "location": "Bengaluru / Bangalore",
+    "directJobLink": "https://broadridge.wd5.myworkdayjobs.com/en-US/Careers/job/Senior-Member-Technical---SDET-with-Playwright---Bangalore---Hybrid_JR1079305",
+    "atsJobUrl": "https://broadridge.wd5.myworkdayjobs.com/en-US/Careers/job/Senior-Member-Technical---SDET-with-Playwright---Bangalore---Hybrid_JR1079305",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://guidewire.wd5.myworkdayjobs.com/external/job/India---Bangalore/Software-Development-Engineer-in-Test-II--SDET-_JR_13600",
+    "titleKey": "guidewire:::softwaredevelopmentengineerintestiisdet",
+    "fingerprint": "https://guidewire.wd5.myworkdayjobs.com/external/job/India---Bangalore/Software-Development-Engineer-in-Test-II--SDET-_JR_13600",
+    "companyName": "Guidewire",
+    "jobTitle": "Software Development Engineer in Test II (SDET)",
+    "location": "Bengaluru",
+    "directJobLink": "https://guidewire.wd5.myworkdayjobs.com/external/job/India---Bangalore/Software-Development-Engineer-in-Test-II--SDET-_JR_13600",
+    "atsJobUrl": "https://guidewire.wd5.myworkdayjobs.com/external/job/India---Bangalore/Software-Development-Engineer-in-Test-II--SDET-_JR_13600",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://hitachi.wd1.myworkdayjobs.com/en-US/hitachi/job/R-D-EMS-QA-Engineer---IDC_R0133480",
+    "titleKey": "hitachienergyinc:::rdemsqaengineeridc",
+    "fingerprint": "https://hitachi.wd1.myworkdayjobs.com/en-US/hitachi/job/R-D-EMS-QA-Engineer---IDC_R0133480",
+    "companyName": "Hitachi Energy Inc.",
+    "jobTitle": "R&D EMS QA Engineer - IDC",
+    "location": "Bengaluru",
+    "directJobLink": "https://hitachi.wd1.myworkdayjobs.com/en-US/hitachi/job/R-D-EMS-QA-Engineer---IDC_R0133480",
+    "atsJobUrl": "https://hitachi.wd1.myworkdayjobs.com/en-US/hitachi/job/R-D-EMS-QA-Engineer---IDC_R0133480",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://hpe.wd5.myworkdayjobs.com/en-US/Jobsathpe/job/Bangalore-Karnataka-India/Software-QA-Engineer---Specialist_1199394",
+    "titleKey": "hewlettpackardenterprise:::softwareqaengineerspecialist",
+    "fingerprint": "https://hpe.wd5.myworkdayjobs.com/en-US/Jobsathpe/job/Bangalore-Karnataka-India/Software-QA-Engineer---Specialist_1199394",
+    "companyName": "Hewlett Packard Enterprise",
+    "jobTitle": "Software QA Engineer - Specialist",
+    "location": "Bengaluru",
+    "directJobLink": "https://hpe.wd5.myworkdayjobs.com/en-US/Jobsathpe/job/Bangalore-Karnataka-India/Software-QA-Engineer---Specialist_1199394",
+    "atsJobUrl": "https://hpe.wd5.myworkdayjobs.com/en-US/Jobsathpe/job/Bangalore-Karnataka-India/Software-QA-Engineer---Specialist_1199394",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://pearson.jobs/bangalore-ind/quality-assurance-engineer-iii/3FAC4BF568F6417FA2C6CC0443BD5A95/job",
+    "titleKey": "pearson:::qualityassuranceengineeriii",
+    "fingerprint": "https://pearson.jobs/bangalore-ind/quality-assurance-engineer-iii/3FAC4BF568F6417FA2C6CC0443BD5A95/job",
+    "companyName": "Pearson",
+    "jobTitle": "Quality Assurance Engineer III",
+    "location": "Bengaluru",
+    "directJobLink": "https://pearson.jobs/bangalore-ind/quality-assurance-engineer-iii/3FAC4BF568F6417FA2C6CC0443BD5A95/job",
+    "atsJobUrl": "https://pearson.jobs/bangalore-ind/quality-assurance-engineer-iii/3FAC4BF568F6417FA2C6CC0443BD5A95/job",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://zeroapply.co/jobs/qa-automation-tester-selenium-playwright-at-eurofins-bengaluru-ka-india-9e5c9e6c-a285-663d-0883-428f392819ae",
+    "titleKey": "eurofins:::qaautomationtesterseleniumplaywright",
+    "fingerprint": "https://zeroapply.co/jobs/qa-automation-tester-selenium-playwright-at-eurofins-bengaluru-ka-india-9e5c9e6c-a285-663d-0883-428f392819ae",
+    "companyName": "Eurofins",
+    "jobTitle": "QA Automation Tester (Selenium/Playwright)",
+    "location": "Bengaluru",
+    "directJobLink": "https://zeroapply.co/jobs/qa-automation-tester-selenium-playwright-at-eurofins-bengaluru-ka-india-9e5c9e6c-a285-663d-0883-428f392819ae",
+    "atsJobUrl": "https://zeroapply.co/jobs/qa-automation-tester-selenium-playwright-at-eurofins-bengaluru-ka-india-9e5c9e6c-a285-663d-0883-428f392819ae",
+    "firstSeen": "2026-12-08T15:14:50.081Z"
   }
 ]
