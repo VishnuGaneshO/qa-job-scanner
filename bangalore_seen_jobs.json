@@ -932,5 +932,71 @@
     "directJobLink": "https://zeroapply.co/jobs/qa-automation-tester-selenium-playwright-at-eurofins-bengaluru-ka-india-9e5c9e6c-a285-663d-0883-428f392819ae",
     "atsJobUrl": "https://zeroapply.co/jobs/qa-automation-tester-selenium-playwright-at-eurofins-bengaluru-ka-india-9e5c9e6c-a285-663d-0883-428f392819ae",
     "firstSeen": "2026-12-08T15:14:50.081Z"
+  },
+  {
+    "urlKey": "https://omnissa.wd501.myworkdayjobs.com/en-US/omnissa_external_career_site/job/Senior-Automation-QA-Engineer---Networking---Bengaluru_R-102287-1/apply/applyManually",
+    "titleKey": "omnissa:::seniorautomationqaengineernetworkingbengaluru",
+    "fingerprint": "https://omnissa.wd501.myworkdayjobs.com/en-US/omnissa_external_career_site/job/Senior-Automation-QA-Engineer---Networking---Bengaluru_R-102287-1/apply/applyManually",
+    "companyName": "Omnissa",
+    "jobTitle": "Senior Automation QA Engineer - Networking - Bengaluru",
+    "location": "Bengaluru",
+    "directJobLink": "https://omnissa.wd501.myworkdayjobs.com/en-US/omnissa_external_career_site/job/Senior-Automation-QA-Engineer---Networking---Bengaluru_R-102287-1/apply/applyManually",
+    "atsJobUrl": "https://omnissa.wd501.myworkdayjobs.com/en-US/omnissa_external_career_site/job/Senior-Automation-QA-Engineer---Networking---Bengaluru_R-102287-1/apply/applyManually",
+    "firstSeen": "2026-12-09T17:42:18.824Z"
+  },
+  {
+    "urlKey": "https://philips.wd3.myworkdayjobs.com/en-US/jobs-and-careers/job/Software-Engineer---Test_595516",
+    "titleKey": "philips:::softwareengineertest",
+    "fingerprint": "https://philips.wd3.myworkdayjobs.com/en-US/jobs-and-careers/job/Software-Engineer---Test_595516",
+    "companyName": "Philips",
+    "jobTitle": "Software Engineer - Test",
+    "location": "Bengaluru",
+    "directJobLink": "https://www.philips.com",
+    "atsJobUrl": "https://philips.wd3.myworkdayjobs.com/en-US/jobs-and-careers/job/Software-Engineer---Test_595516",
+    "firstSeen": "2026-12-09T17:42:18.824Z"
+  },
+  {
+    "urlKey": "https://boards.greenhouse.io/onetrust/jobs/6651869",
+    "titleKey": "onetrust:::qualityengineersdet",
+    "fingerprint": "https://boards.greenhouse.io/onetrust/jobs/6651869",
+    "companyName": "OneTrust",
+    "jobTitle": "Quality Engineer SDET",
+    "location": "Bengaluru, India",
+    "directJobLink": "https://boards.greenhouse.io/onetrust/jobs/6651869",
+    "atsJobUrl": "https://boards.greenhouse.io/onetrust/jobs/6651869",
+    "firstSeen": "2026-12-09T17:42:18.824Z"
+  },
+  {
+    "urlKey": "https://insurepro.keka.com/careers/jobdetails/111523",
+    "titleKey": "insurepro:::qualityanalyst3to4",
+    "fingerprint": "https://insurepro.keka.com/careers/jobdetails/111523",
+    "companyName": "InsurePro",
+    "jobTitle": "Quality Analyst 3 to 4",
+    "location": "Bengaluru",
+    "directJobLink": "https://insurepro.keka.com/careers/jobdetails/111523",
+    "atsJobUrl": "https://insurepro.keka.com/careers/jobdetails/111523",
+    "firstSeen": "2026-12-09T17:42:18.824Z"
+  },
+  {
+    "urlKey": "https://nference.keka.com/careers/jobdetails/29394",
+    "titleKey": "nference:::seniorsdet",
+    "fingerprint": "https://nference.keka.com/careers/jobdetails/29394",
+    "companyName": "Nference",
+    "jobTitle": "Senior SDET",
+    "location": "Bangalore",
+    "directJobLink": "https://nference.keka.com/careers/jobdetails/29394",
+    "atsJobUrl": "https://nference.keka.com/careers/jobdetails/29394",
+    "firstSeen": "2026-12-09T17:42:18.824Z"
+  },
+  {
+    "urlKey": "https://www.instagram.com/reel/DahkbGhtsUu",
+    "titleKey": "amrutsoftware:::playwrightautomationengineer",
+    "fingerprint": "https://www.instagram.com/reel/DahkbGhtsUu",
+    "companyName": "Amrut Software",
+    "jobTitle": "Playwright Automation Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://www.instagram.com/reel/DahkbGhtsUu",
+    "atsJobUrl": "https://www.instagram.com/reel/DahkbGhtsUu",
+    "firstSeen": "2026-12-09T17:42:18.824Z"
   }
 ]
