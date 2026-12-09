@@ -618,5 +618,25 @@
     "location": "Kochi",
     "directJobLink": "https://in.talent.com/view?id=621527108119892134",
     "firstSeen": "2026-12-08T15:19:12.834Z"
+  },
+  {
+    "urlKey": "https://careers.equifax.com/en/jobs/j00174501/quality-engineer",
+    "titleKey": "equifax:::qualityengineer",
+    "fingerprint": "https://careers.equifax.com/en/jobs/j00174501/quality-engineer",
+    "companyName": "Equifax",
+    "jobTitle": "Quality Engineer",
+    "location": "Trivandrum",
+    "directJobLink": "https://careers.equifax.com/en/jobs/j00174501/quality-engineer",
+    "firstSeen": "2026-12-09T17:41:40.813Z"
+  },
+  {
+    "urlKey": "https://www.corehrx.com/jobs/qa-engineer-ii/nausvfobpnauir",
+    "titleKey": "zafin:::qaengineerii",
+    "fingerprint": "https://www.corehrx.com/jobs/qa-engineer-ii/nausvfobpnauir",
+    "companyName": "Zafin",
+    "jobTitle": "QA Engineer II",
+    "location": "Thiruvananthapuram",
+    "directJobLink": "https://www.corehrx.com/jobs/qa-engineer-ii/nausvfobpnauir",
+    "firstSeen": "2026-12-09T17:41:40.813Z"
   }
 ]
