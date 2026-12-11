@@ -998,5 +998,71 @@
     "directJobLink": "https://www.instagram.com/reel/DahkbGhtsUu",
     "atsJobUrl": "https://www.instagram.com/reel/DahkbGhtsUu",
     "firstSeen": "2026-12-09T17:42:18.824Z"
+  },
+  {
+    "urlKey": "https://job-boards.greenhouse.io/gitlab/jobs/8970804002",
+    "titleKey": "gitlab:::qualityassuranceengineer",
+    "fingerprint": "https://job-boards.greenhouse.io/gitlab/jobs/8970804002",
+    "companyName": "GitLab",
+    "jobTitle": "Quality Assurance Engineer",
+    "location": "Bengaluru",
+    "directJobLink": "https://about.gitlab.com/jobs/",
+    "atsJobUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8970804002",
+    "firstSeen": "2026-12-11T20:32:45.853Z"
+  },
+  {
+    "urlKey": "https://www.netskope.com/company/careers/open-positions?gh_jid=8468186",
+    "titleKey": "netskope:::staffsrstaffsoftwaredevelopmentengineerintestendpoint",
+    "fingerprint": "https://www.netskope.com/company/careers/open-positions?gh_jid=8468186",
+    "companyName": "Netskope",
+    "jobTitle": "Staff / Sr. Staff Software Development Engineer in Test, Endpoint",
+    "location": "Bengaluru",
+    "directJobLink": "https://www.netskope.com/company/careers/open-positions/?gh_jid=8468186",
+    "atsJobUrl": "https://www.netskope.com/company/careers/open-positions/?gh_jid=8468186",
+    "firstSeen": "2026-12-11T20:32:45.853Z"
+  },
+  {
+    "urlKey": "https://job-boards.greenhouse.io/glance/jobs/8476121",
+    "titleKey": "glance:::sdetiijapanmarket",
+    "fingerprint": "https://job-boards.greenhouse.io/glance/jobs/8476121",
+    "companyName": "Glance",
+    "jobTitle": "SDET II (Japan Market)",
+    "location": "Bengaluru / Bangalore",
+    "directJobLink": "https://glance.com/careers",
+    "atsJobUrl": "https://job-boards.greenhouse.io/glance/jobs/8476121",
+    "firstSeen": "2026-12-11T20:32:45.853Z"
+  },
+  {
+    "urlKey": "https://relx.wd3.myworkdayjobs.com/en-US/ElsevierJobs/job/Bengaluru/Senior-Quality-Test-Engineer-I_R109038",
+    "titleKey": "relxelsevier:::seniorqualitytestengineeri",
+    "fingerprint": "https://relx.wd3.myworkdayjobs.com/en-US/ElsevierJobs/job/Bengaluru/Senior-Quality-Test-Engineer-I_R109038",
+    "companyName": "RELX (Elsevier)",
+    "jobTitle": "Senior Quality Test Engineer I",
+    "location": "Bengaluru",
+    "directJobLink": "https://relx.wd3.myworkdayjobs.com/en-US/ElsevierJobs/job/Bengaluru/Senior-Quality-Test-Engineer-I_R109038",
+    "atsJobUrl": "https://relx.wd3.myworkdayjobs.com/en-US/ElsevierJobs/job/Bengaluru/Senior-Quality-Test-Engineer-I_R109038",
+    "firstSeen": "2026-12-11T20:32:45.853Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/endpointclinical/199b637a-4ec4-4ca6-aebe-5b891cdded41",
+    "titleKey": "endpointclinical:::endpointclinicalautomationtestengineersenior",
+    "fingerprint": "https://jobs.lever.co/endpointclinical/199b637a-4ec4-4ca6-aebe-5b891cdded41",
+    "companyName": "Endpoint Clinical",
+    "jobTitle": "Endpoint Clinical - Automation Test Engineer - Senior",
+    "location": "Bengaluru",
+    "directJobLink": "https://jobs.lever.co/endpointclinical/199b637a-4ec4-4ca6-aebe-5b891cdded41",
+    "atsJobUrl": "https://jobs.lever.co/endpointclinical/199b637a-4ec4-4ca6-aebe-5b891cdded41",
+    "firstSeen": "2026-12-11T20:32:45.853Z"
+  },
+  {
+    "urlKey": "https://builtinbengaluru.in/job/qa-automation-engineer/7981173",
+    "titleKey": "fulfillmentiq:::qaautomationengineer",
+    "fingerprint": "https://builtinbengaluru.in/job/qa-automation-engineer/7981173",
+    "companyName": "Fulfillment IQ",
+    "jobTitle": "QA Automation Engineer",
+    "location": "Bangalore, India — or fully remote for exceptional candidates",
+    "directJobLink": "https://builtinbengaluru.in/job/qa-automation-engineer/7981173",
+    "atsJobUrl": "https://builtinbengaluru.in/job/qa-automation-engineer/7981173",
+    "firstSeen": "2026-12-11T20:32:45.853Z"
   }
 ]
