@@ -648,5 +648,55 @@
     "location": "Technopark",
     "directJobLink": "https://www.litmus7.com/Career",
     "firstSeen": "2026-12-10T19:13:29.892Z"
+  },
+  {
+    "urlKey": "https://www.adzuna.in/ernakulam/software-tester",
+    "titleKey": "mcfadyendigital:::seniorqaanalyst",
+    "fingerprint": "https://www.adzuna.in/ernakulam/software-tester",
+    "companyName": "MCFADYEN DIGITAL",
+    "jobTitle": "Senior QA Analyst",
+    "location": "Kochi",
+    "directJobLink": "https://www.adzuna.in/ernakulam/software-tester",
+    "firstSeen": "2026-12-11T20:30:12.181Z"
+  },
+  {
+    "urlKey": "https://scowter.com/jobs/qa-engineer/kochi",
+    "titleKey": "cynclykarriere:::seniorqaengineer",
+    "fingerprint": "https://scowter.com/jobs/qa-engineer/kochi",
+    "companyName": "Cyncly Karriere",
+    "jobTitle": "Senior QA Engineer",
+    "location": "Kochi",
+    "directJobLink": "https://scowter.com/jobs/qa-engineer/kochi",
+    "firstSeen": "2026-12-11T20:30:12.181Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/propelsoftware/1b1ddf30-c15d-4893-8bc1-20d9f227b712",
+    "titleKey": "propelsoftwaresolutions:::seniorqaengineer",
+    "fingerprint": "https://jobs.lever.co/propelsoftware/1b1ddf30-c15d-4893-8bc1-20d9f227b712",
+    "companyName": "Propel Software Solutions",
+    "jobTitle": "Senior QA Engineer",
+    "location": "Trivandrum",
+    "directJobLink": "https://jobs.lever.co/propelsoftware/1b1ddf30-c15d-4893-8bc1-20d9f227b712",
+    "firstSeen": "2026-12-11T20:30:12.181Z"
+  },
+  {
+    "urlKey": "https://job-boards.greenhouse.io/orioninnovationnaukri/jobs/4596080006",
+    "titleKey": "orioninnovationnaukri:::aiqatestengineer",
+    "fingerprint": "https://job-boards.greenhouse.io/orioninnovationnaukri/jobs/4596080006",
+    "companyName": "Orion Innovation Naukri",
+    "jobTitle": "AI QA Test Engineer",
+    "location": "Kochi",
+    "directJobLink": "https://job-boards.greenhouse.io/orioninnovationnaukri/jobs/4596080006",
+    "firstSeen": "2026-12-11T20:30:12.181Z"
+  },
+  {
+    "urlKey": "https://jobs.lever.co/starcompliance/8f9e6942-9753-4614-a7be-89211a2aa445",
+    "titleKey": "starcompliance:::qualityengineersdet",
+    "fingerprint": "https://jobs.lever.co/starcompliance/8f9e6942-9753-4614-a7be-89211a2aa445",
+    "companyName": "StarCompliance",
+    "jobTitle": "Quality Engineer (SDET)",
+    "location": "Remote",
+    "directJobLink": "https://jobs.lever.co/starcompliance/8f9e6942-9753-4614-a7be-89211a2aa445",
+    "firstSeen": "2026-12-11T20:30:12.181Z"
   }
 ]
