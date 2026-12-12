@@ -302,7 +302,8 @@ async function processHighMatchResumes(newJobs, tempDir = '/tmp/resumes') {
 
       await sendTelegramDocument({
         filePath: result.pdfPath,
-        caption
+        caption,
+        applyUrl: /^https?:\/\//i.test(rawUrl) ? rawUrl : ''
       });
     }
   }

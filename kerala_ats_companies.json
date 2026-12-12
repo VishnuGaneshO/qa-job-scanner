@@ -1,0 +1,76 @@
+[
+  {
+    "name": "SOTI",
+    "careersUrl": "https://soti.net/careers/",
+    "ats": "workday",
+    "workdayHost": "soti.wd3.myworkdayjobs.com",
+    "tenant": "soti",
+    "board": "Careers"
+  },
+  {
+    "name": "Eurofins",
+    "careersUrl": "https://careers.eurofins.com/in/",
+    "ats": "smartrecruiters",
+    "boardToken": "Eurofins"
+  },
+  {
+    "name": "Experian",
+    "careersUrl": "https://www.experian.com/careers/",
+    "ats": "smartrecruiters",
+    "boardToken": "Experian"
+  },
+  {
+    "name": "Sutherland",
+    "careersUrl": "https://jobs.sutherlandglobal.com/",
+    "ats": "smartrecruiters",
+    "boardToken": "Sutherland"
+  },
+  {
+    "name": "Bosch Global Software",
+    "careersUrl": "https://www.bosch-softwaretechnologies.com/en/careers/",
+    "ats": "smartrecruiters",
+    "boardToken": "BoschGroup"
+  },
+  {
+    "name": "GitLab",
+    "careersUrl": "https://about.gitlab.com/jobs/",
+    "ats": "greenhouse",
+    "boardToken": "gitlab"
+  },
+  {
+    "name": "HighLevel",
+    "careersUrl": "https://www.gohighlevel.com/careers",
+    "ats": "lever",
+    "boardToken": "gohighlevel"
+  },
+  {
+    "name": "Canonical",
+    "careersUrl": "https://canonical.com/careers",
+    "ats": "greenhouse",
+    "boardToken": "canonical"
+  },
+  {
+    "name": "Grafana Labs",
+    "careersUrl": "https://grafana.com/about/careers/",
+    "ats": "greenhouse",
+    "boardToken": "grafanalabs"
+  },
+  {
+    "name": "Sourcegraph",
+    "careersUrl": "https://about.sourcegraph.com/jobs",
+    "ats": "greenhouse",
+    "boardToken": "sourcegraph91"
+  },
+  {
+    "name": "Zapier",
+    "careersUrl": "https://zapier.com/jobs",
+    "ats": "ashby",
+    "boardToken": "zapier"
+  },
+  {
+    "name": "Supabase",
+    "careersUrl": "https://supabase.com/careers",
+    "ats": "ashby",
+    "boardToken": "supabase"
+  }
+]

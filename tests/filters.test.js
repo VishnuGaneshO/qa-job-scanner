@@ -140,3 +140,80 @@ describe('Seen Jobs 60-Day Expiry (pruneExpiredSeenJobs)', () => {
     assert.equal(legacy.firstSeen, '2026-11-30');
   });
 });
+
+
+const { isJobFresh } = require('../atsHelper');
+const {
+  MIN_MATCH_SCORE,
+  meetsMatchScoreThreshold,
+  extractHrEmail,
+  isPortalListingActive
+} = require('../filterHelpers');
+
+describe('isJobFresh (14-day window across ATS platforms)', () => {
+  const fixedNow = Date.UTC(2026, 11, 12, 12, 0, 0); // 2026-12-12T12:00:00Z
+
+  it('accepts ISO, epoch ms, and YYYY-MM-DD dates within 14 days', () => {
+    assert.equal(isJobFresh('2026-12-10T09:00:00Z', fixedNow), true);
+    assert.equal(isJobFresh('2026-11-29', fixedNow), true); // 13.5 days ago
+    assert.equal(isJobFresh(fixedNow - 10 * 24 * 60 * 60 * 1000, fixedNow), true);
+    assert.equal(isJobFresh('Posted Today', fixedNow), true);
+    assert.equal(isJobFresh('Posted Yesterday', fixedNow), true);
+    assert.equal(isJobFresh('Posted 14 Days Ago', fixedNow), true);
+  });
+
+  it('rejects dates strictly older than 14 days and Workday 30+ markers', () => {
+    assert.equal(isJobFresh('2026-11-20T09:00:00Z', fixedNow), false);
+    assert.equal(isJobFresh('2026-11-15', fixedNow), false);
+    assert.equal(isJobFresh(fixedNow - 15 * 24 * 60 * 60 * 1000, fixedNow), false);
+    assert.equal(isJobFresh('Posted 15 Days Ago', fixedNow), false);
+    assert.equal(isJobFresh('Posted 30+ Days Ago', fixedNow), false);
+  });
+});
+
+describe('extractHrEmail', () => {
+  it('extracts company HR email and prefers HR/career prefixes', () => {
+    const jd = 'Contact sales@acme.io or send your resume to careers@acme.io today.';
+    assert.equal(extractHrEmail(jd), 'careers@acme.io');
+  });
+
+  it('extracts mailto links while stripping query params', () => {
+    const email = extractHrEmail('Apply online', ['mailto:Talent@Company.in?subject=QA%20Role']);
+    assert.equal(email, 'talent@company.in');
+  });
+
+  it('excludes generic IT park contact emails and noreply addresses', () => {
+    const jd = 'Support: info@ulcyberpark.com, info@infopark.in, noreply@acme.io';
+    assert.equal(extractHrEmail(jd, ['mailto:info@technopark.org']), '');
+  });
+});
+
+describe('meetsMatchScoreThreshold (>= 45 cutoff)', () => {
+  it('accepts scores >= 45 and rejects scores < 45', () => {
+    assert.equal(MIN_MATCH_SCORE, 45);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 75 }), true);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 45 }), true);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 44 }), false);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 0 }), false);
+    assert.equal(meetsMatchScoreThreshold({}), false);
+  });
+});
+
+describe('isPortalListingActive (Kerala IT park date gate)', () => {
+  const fixedNow = Date.UTC(2026, 11, 12, 6, 0, 0); // 2026-12-12 IST morning
+
+  it('accepts listings with future or today closing date', () => {
+    assert.equal(isPortalListingActive({ closingDateStr: '19,Dec 2026' }, fixedNow), true);
+    assert.equal(isPortalListingActive({ closingDateStr: '12-12-2026' }, fixedNow), true);
+  });
+
+  it('rejects listings whose closing date has passed', () => {
+    assert.equal(isPortalListingActive({ closingDateStr: '10-Dec-2026' }, fixedNow), false);
+    assert.equal(isPortalListingActive({ closingDateStr: '11-12-2026' }, fixedNow), false);
+  });
+
+  it('falls back to 14-day posted window when no closing date exists', () => {
+    assert.equal(isPortalListingActive({ postedDateStr: 'December 5, 2026' }, fixedNow), true);
+    assert.equal(isPortalListingActive({ postedDateStr: 'November 20, 2026' }, fixedNow), false);
+  });
+});
