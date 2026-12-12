@@ -198,6 +198,7 @@ If NOT matching:
     try {
       parsed = JSON.parse(content);
     } catch (parseErr) {
+      console.error(`[ATS Groq] [${itemNum}/${total}] ⚠️ JSON parse error for ${candidate.companyName} - ${candidate.jobTitle}: ${parseErr.message}`);
       runErrors.push({
         type: 'JSON Parse Error',
         target: `${candidate.companyName} - ${candidate.jobTitle}`,
@@ -404,6 +405,7 @@ async function runBangaloreScan() {
 
   appliedSkippedCount += atsResult.stats.ignoredCompaniesCount || 0;
   for (const w of atsResult.errors) {
+    console.warn(`[Bangalore ATS Warning] ${w}`);
     runErrors.push({ type: 'ATS Fetch Warning', target: 'Bangalore ATS', message: w });
   }
 

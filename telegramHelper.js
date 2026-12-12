@@ -62,10 +62,7 @@ function buildTelegramMessages({ stateName, dateStr, newJobs, errors, reportUrl 
     footer += `\n\n<a href="${escapeHtmlAttr(reportUrl)}">View Full Markdown Report on GitHub</a>`;
   }
   if (errors && errors.length > 0) {
-    footer += `\n\n<b>Warnings/Errors (${errors.length}):</b> ${escapeHtml(errors.slice(0, 3).join('; '))}`;
-    if (errors.length > 3) {
-      footer += ` (+${errors.length - 3} more in report)`;
-    }
+    footer += `\n\n⚠️ Alert: ${errors.length} warning(s)/error(s) occurred during this run. Check GitHub Actions logs for details.`;
   }
 
   if (count === 0) {

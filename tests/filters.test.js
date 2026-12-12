@@ -217,3 +217,52 @@ describe('isPortalListingActive (Kerala IT park date gate)', () => {
     assert.equal(isPortalListingActive({ postedDateStr: 'November 20, 2026' }, fixedNow), false);
   });
 });
+
+
+const { buildTelegramMessages } = require('../telegramHelper');
+
+describe('buildTelegramMessages warning/error formatting', () => {
+  it('renders a single clean alert line instead of [object Object] when error objects exist', () => {
+    const messages = buildTelegramMessages({
+      stateName: 'Bangalore',
+      dateStr: '2026-12-12',
+      newJobs: [],
+      errors: [
+        { type: 'ATS Fetch Warning', target: 'Bangalore ATS', message: 'SOTI (workday): HTTP 429' },
+        { type: 'Groq API Error', target: 'Acme - QA', message: 'Timeout' }
+      ],
+      reportUrl: 'https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/BANGALORE_ROLES_2026-12-12.md'
+    });
+
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].includes('[object Object]'), false);
+    assert.equal(
+      messages[0].includes(
+        '⚠️ Alert: 2 warning(s)/error(s) occurred during this run. Check GitHub Actions logs for details.'
+      ),
+      true
+    );
+  });
+
+  it('omits the alert line completely when there are 0 warnings/errors', () => {
+    const messages = buildTelegramMessages({
+      stateName: 'Kerala',
+      dateStr: '2026-12-12',
+      newJobs: [
+        {
+          companyName: 'Acme Corp',
+          jobTitle: 'Quality Analyst',
+          experienceRequired: '4-6 years',
+          park: 'Infopark Kochi',
+          matchScore: 85,
+          directJobUrl: 'https://acme.example.com/careers/qa'
+        }
+      ],
+      errors: [],
+      reportUrl: 'https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/KERALA_ROLES_2026-12-12.md'
+    });
+
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].includes('⚠️ Alert:'), false);
+  });
+});

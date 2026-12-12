@@ -233,10 +233,12 @@ async function scrapeInfoparkPortal(context, runErrors) {
       nextUrl = pageData.nextHref && !visitedPages.has(pageData.nextHref) ? pageData.nextHref : null;
     }
   } catch (err) {
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.error(`[Infopark Portal] ⚠️ Crawl error: ${errMsg}`);
     runErrors.push({
       type: 'Portal Crawl Error',
       target: 'Infopark Portal',
-      message: err.message ? err.message.split('\n')[0] : String(err)
+      message: errMsg
     });
   } finally {
     await page.close().catch(() => {});
@@ -311,10 +313,12 @@ async function scrapeTechnoparkPortal(context, runErrors) {
 
     listings.push(...cards);
   } catch (err) {
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.error(`[Technopark Portal] ⚠️ Crawl error: ${errMsg}`);
     runErrors.push({
       type: 'Portal Crawl Error',
       target: 'Technopark Portal',
-      message: err.message ? err.message.split('\n')[0] : String(err)
+      message: errMsg
     });
   } finally {
     await page.close().catch(() => {});
@@ -413,11 +417,13 @@ async function scrapeCyberparkPortal(context, runErrors) {
       }
     }
   } catch (err) {
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.warn(`[Cyberpark Portal] ⚠️ Page scrape warning: ${errMsg}`);
     if (listings.length === 0) {
       runErrors.push({
         type: 'Portal Crawl Error',
         target: 'Cyberpark Kozhikode Portal',
-        message: err.message ? err.message.split('\n')[0] : String(err)
+        message: errMsg
       });
     }
   } finally {
@@ -487,10 +493,12 @@ async function scrapeUlCyberparkPortal(context, runErrors) {
       nextUrl = pageData.nextHref && !visitedPages.has(pageData.nextHref) ? pageData.nextHref : null;
     }
   } catch (err) {
+    const errMsg = err.message ? err.message.split('\n')[0] : String(err);
+    console.error(`[UL CyberPark Portal] ⚠️ Crawl error: ${errMsg}`);
     runErrors.push({
       type: 'Portal Crawl Error',
       target: 'UL CyberPark Portal',
-      message: err.message ? err.message.split('\n')[0] : String(err)
+      message: errMsg
     });
   } finally {
     await page.close().catch(() => {});
@@ -643,6 +651,7 @@ If NOT matching:
     try {
       parsed = JSON.parse(content);
     } catch (parseErr) {
+      console.error(`[Groq] [${itemNum}/${total}] ⚠️ JSON parse error for ${candidate.companyName} - ${candidate.jobTitle}: ${parseErr.message}`);
       runErrors.push({
         type: 'JSON Parse Error',
         target: `${candidate.companyName} - ${candidate.jobTitle}`,
@@ -923,6 +932,7 @@ async function runKeralaScan() {
 
   appliedSkippedCount += atsResult.stats.ignoredCompaniesCount || 0;
   for (const w of atsResult.errors) {
+    console.warn(`[Tier 2 ATS Warning] ${w}`);
     runErrors.push({ type: 'ATS Fetch Warning', target: 'Kerala Enterprise ATS', message: w });
   }
   console.log(
