@@ -140,3 +140,218 @@ describe('Seen Jobs 60-Day Expiry (pruneExpiredSeenJobs)', () => {
     assert.equal(legacy.firstSeen, '2026-11-30');
   });
 });
+
+
+const { isJobFresh } = require('../atsHelper');
+const {
+  MIN_MATCH_SCORE,
+  meetsMatchScoreThreshold,
+  extractHrEmail,
+  isPortalListingActive
+} = require('../filterHelpers');
+
+describe('isJobFresh (14-day window across ATS platforms)', () => {
+  const fixedNow = Date.UTC(2026, 11, 12, 12, 0, 0); // 2026-12-12T12:00:00Z
+
+  it('accepts ISO, epoch ms, and YYYY-MM-DD dates within 14 days', () => {
+    assert.equal(isJobFresh('2026-12-10T09:00:00Z', fixedNow), true);
+    assert.equal(isJobFresh('2026-11-29', fixedNow), true); // 13.5 days ago
+    assert.equal(isJobFresh(fixedNow - 10 * 24 * 60 * 60 * 1000, fixedNow), true);
+    assert.equal(isJobFresh('Posted Today', fixedNow), true);
+    assert.equal(isJobFresh('Posted Yesterday', fixedNow), true);
+    assert.equal(isJobFresh('Posted 14 Days Ago', fixedNow), true);
+  });
+
+  it('rejects dates strictly older than 14 days and Workday 30+ markers', () => {
+    assert.equal(isJobFresh('2026-11-20T09:00:00Z', fixedNow), false);
+    assert.equal(isJobFresh('2026-11-15', fixedNow), false);
+    assert.equal(isJobFresh(fixedNow - 15 * 24 * 60 * 60 * 1000, fixedNow), false);
+    assert.equal(isJobFresh('Posted 15 Days Ago', fixedNow), false);
+    assert.equal(isJobFresh('Posted 30+ Days Ago', fixedNow), false);
+  });
+});
+
+describe('extractHrEmail', () => {
+  it('extracts company HR email and prefers HR/career prefixes', () => {
+    const jd = 'Contact sales@acme.io or send your resume to careers@acme.io today.';
+    assert.equal(extractHrEmail(jd), 'careers@acme.io');
+  });
+
+  it('extracts mailto links while stripping query params', () => {
+    const email = extractHrEmail('Apply online', ['mailto:Talent@Company.in?subject=QA%20Role']);
+    assert.equal(email, 'talent@company.in');
+  });
+
+  it('excludes generic IT park contact emails and noreply addresses', () => {
+    const jd = 'Support: info@ulcyberpark.com, info@infopark.in, noreply@acme.io';
+    assert.equal(extractHrEmail(jd, ['mailto:info@technopark.org']), '');
+  });
+});
+
+describe('meetsMatchScoreThreshold (>= 45 cutoff)', () => {
+  it('accepts scores >= 45 and rejects scores < 45', () => {
+    assert.equal(MIN_MATCH_SCORE, 45);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 75 }), true);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 45 }), true);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 44 }), false);
+    assert.equal(meetsMatchScoreThreshold({ matchScore: 0 }), false);
+    assert.equal(meetsMatchScoreThreshold({}), false);
+  });
+});
+
+describe('isPortalListingActive (Kerala IT park date gate)', () => {
+  const fixedNow = Date.UTC(2026, 11, 12, 6, 0, 0); // 2026-12-12 IST morning
+
+  it('accepts listings with future or today closing date', () => {
+    assert.equal(isPortalListingActive({ closingDateStr: '19,Dec 2026' }, fixedNow), true);
+    assert.equal(isPortalListingActive({ closingDateStr: '12-12-2026' }, fixedNow), true);
+  });
+
+  it('rejects listings whose closing date has passed', () => {
+    assert.equal(isPortalListingActive({ closingDateStr: '10-Dec-2026' }, fixedNow), false);
+    assert.equal(isPortalListingActive({ closingDateStr: '11-12-2026' }, fixedNow), false);
+  });
+
+  it('falls back to 14-day posted window when no closing date exists', () => {
+    assert.equal(isPortalListingActive({ postedDateStr: 'December 5, 2026' }, fixedNow), true);
+    assert.equal(isPortalListingActive({ postedDateStr: 'November 20, 2026' }, fixedNow), false);
+  });
+});
+
+
+const { buildTelegramMessages } = require('../telegramHelper');
+
+describe('buildTelegramMessages warning/error formatting', () => {
+  it('renders a single clean alert line instead of [object Object] when error objects exist', () => {
+    const messages = buildTelegramMessages({
+      stateName: 'Bangalore',
+      dateStr: '2026-12-12',
+      newJobs: [],
+      errors: [
+        { type: 'ATS Fetch Warning', target: 'Bangalore ATS', message: 'SOTI (workday): HTTP 429' },
+        { type: 'Groq API Error', target: 'Acme - QA', message: 'Timeout' }
+      ],
+      reportUrl: 'https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/BANGALORE_ROLES_2026-12-12.md'
+    });
+
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].includes('[object Object]'), false);
+    assert.equal(
+      messages[0].includes(
+        '⚠️ Alert: 2 warning(s)/error(s) occurred during this run. Check GitHub Actions logs for details.'
+      ),
+      true
+    );
+  });
+
+  it('omits the alert line completely when there are 0 warnings/errors', () => {
+    const messages = buildTelegramMessages({
+      stateName: 'Kerala',
+      dateStr: '2026-12-12',
+      newJobs: [
+        {
+          companyName: 'Acme Corp',
+          jobTitle: 'Quality Analyst',
+          experienceRequired: '4-6 years',
+          park: 'Infopark Kochi',
+          matchScore: 85,
+          directJobUrl: 'https://acme.example.com/careers/qa'
+        }
+      ],
+      errors: [],
+      reportUrl: 'https://github.com/VishnuGaneshO/qa-job-scanner/blob/main/results/KERALA_ROLES_2026-12-12.md'
+    });
+
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].includes('⚠️ Alert:'), false);
+  });
+});
+
+
+const {
+  splitBaseResumeTex,
+  extractDocumentBody,
+  countTextbfTags,
+  preparePreambleForTectonic,
+  buildResumeTailoringPrompt,
+  MIN_TEXTBF_COUNT
+} = require('../resumeHelper');
+
+describe('resumeHelper preamble locking, Tectonic XeTeX fix, and bold count', () => {
+  it('locks original preamble and discards any preamble emitted by Gemini', () => {
+    const baseTex = [
+      '\\documentclass[10pt, letterpaper]{article}',
+      '\\usepackage[T1]{fontenc}',
+      '\\usepackage{charter}',
+      '\\begin{document}',
+      'Original body',
+      '\\end{document}'
+    ].join('\n');
+
+    const { originalPreamble } = splitBaseResumeTex(baseTex);
+    assert.equal(originalPreamble.includes('\\usepackage{charter}'), true);
+    assert.equal(originalPreamble.includes('\\begin{document}'), false);
+
+    const geminiOutput = [
+      '```latex',
+      'Here is your updated resume:',
+      '\\documentclass{article}',
+      '\\usepackage{lmodern}',
+      '\\begin{document}',
+      'Tailored \\textbf{Quality Analyst} body',
+      '\\end{document}',
+      '```'
+    ].join('\n');
+
+    const bodyOnly = extractDocumentBody(geminiOutput);
+    assert.equal(bodyOnly.startsWith('\\begin{document}'), true);
+    assert.equal(bodyOnly.includes('\\usepackage{lmodern}'), false);
+    assert.equal(bodyOnly.endsWith('\\end{document}'), true);
+  });
+
+  it('prepares legacy charter/fontenc/inputenc preambles cleanly for Tectonic XeTeX bold rendering', () => {
+    const legacyPreamble = [
+      '\\documentclass[10pt, letterpaper]{article}',
+      '\\usepackage[utf8]{inputenc}',
+      '\\usepackage[T1]{fontenc}',
+      '\\usepackage{charter}',
+      '\\usepackage{titlesec}'
+    ].join('\n');
+
+    const { preamble, detected, changes } = preparePreambleForTectonic(legacyPreamble);
+    assert.equal(detected.includes('charter'), true);
+    assert.equal(preamble.includes('inputenc'), false);
+    assert.equal(preamble.includes('fontenc'), false);
+    assert.equal(preamble.includes('\\usepackage{XCharter}'), true);
+    assert.equal(preamble.includes('\\usepackage{titlesec}'), true);
+    assert.equal(changes.length >= 2, true);
+  });
+
+  it('removes conflicting fontenc when fontspec is already active', () => {
+    const mixedPreamble = [
+      '\\documentclass{article}',
+      '\\usepackage{fontspec}',
+      '\\usepackage[T1]{fontenc}',
+      '\\setmainfont{Liberation Serif}'
+    ].join('\n');
+
+    const { preamble } = preparePreambleForTectonic(mixedPreamble);
+    assert.equal(preamble.includes('fontspec'), true);
+    assert.equal(preamble.includes('fontenc'), false);
+    assert.equal(preamble.includes('\\setmainfont{Liberation Serif}'), true);
+  });
+
+  it('counts \\textbf{ tags accurately and includes concrete bold examples in prompt', () => {
+    assert.equal(MIN_TEXTBF_COUNT, 12);
+    assert.equal(countTextbfTags('\\textbf{A} plain \\textbf{B}'), 2);
+
+    const prompt = buildResumeTailoringPrompt(
+      { companyName: 'Acme', jobTitle: 'Quality Analyst', matchingSkills: ['Selenium', 'SQL'] },
+      '\\begin{document}\\end{document}',
+      { previousBoldCount: 5 }
+    );
+    assert.equal(prompt.includes('CRITICAL RETRY CORRECTION'), true);
+    assert.equal(prompt.includes('\\textbf{Quality Analyst}'), true);
+    assert.equal(prompt.includes('Automated Testing'), true);
+  });
+});
