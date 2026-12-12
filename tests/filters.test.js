@@ -266,3 +266,92 @@ describe('buildTelegramMessages warning/error formatting', () => {
     assert.equal(messages[0].includes('⚠️ Alert:'), false);
   });
 });
+
+
+const {
+  splitBaseResumeTex,
+  extractDocumentBody,
+  countTextbfTags,
+  preparePreambleForTectonic,
+  buildResumeTailoringPrompt,
+  MIN_TEXTBF_COUNT
+} = require('../resumeHelper');
+
+describe('resumeHelper preamble locking, Tectonic XeTeX fix, and bold count', () => {
+  it('locks original preamble and discards any preamble emitted by Gemini', () => {
+    const baseTex = [
+      '\\documentclass[10pt, letterpaper]{article}',
+      '\\usepackage[T1]{fontenc}',
+      '\\usepackage{charter}',
+      '\\begin{document}',
+      'Original body',
+      '\\end{document}'
+    ].join('\n');
+
+    const { originalPreamble } = splitBaseResumeTex(baseTex);
+    assert.equal(originalPreamble.includes('\\usepackage{charter}'), true);
+    assert.equal(originalPreamble.includes('\\begin{document}'), false);
+
+    const geminiOutput = [
+      '```latex',
+      'Here is your updated resume:',
+      '\\documentclass{article}',
+      '\\usepackage{lmodern}',
+      '\\begin{document}',
+      'Tailored \\textbf{Quality Analyst} body',
+      '\\end{document}',
+      '```'
+    ].join('\n');
+
+    const bodyOnly = extractDocumentBody(geminiOutput);
+    assert.equal(bodyOnly.startsWith('\\begin{document}'), true);
+    assert.equal(bodyOnly.includes('\\usepackage{lmodern}'), false);
+    assert.equal(bodyOnly.endsWith('\\end{document}'), true);
+  });
+
+  it('prepares legacy charter/fontenc/inputenc preambles cleanly for Tectonic XeTeX bold rendering', () => {
+    const legacyPreamble = [
+      '\\documentclass[10pt, letterpaper]{article}',
+      '\\usepackage[utf8]{inputenc}',
+      '\\usepackage[T1]{fontenc}',
+      '\\usepackage{charter}',
+      '\\usepackage{titlesec}'
+    ].join('\n');
+
+    const { preamble, detected, changes } = preparePreambleForTectonic(legacyPreamble);
+    assert.equal(detected.includes('charter'), true);
+    assert.equal(preamble.includes('inputenc'), false);
+    assert.equal(preamble.includes('fontenc'), false);
+    assert.equal(preamble.includes('\\usepackage{XCharter}'), true);
+    assert.equal(preamble.includes('\\usepackage{titlesec}'), true);
+    assert.equal(changes.length >= 2, true);
+  });
+
+  it('removes conflicting fontenc when fontspec is already active', () => {
+    const mixedPreamble = [
+      '\\documentclass{article}',
+      '\\usepackage{fontspec}',
+      '\\usepackage[T1]{fontenc}',
+      '\\setmainfont{Liberation Serif}'
+    ].join('\n');
+
+    const { preamble } = preparePreambleForTectonic(mixedPreamble);
+    assert.equal(preamble.includes('fontspec'), true);
+    assert.equal(preamble.includes('fontenc'), false);
+    assert.equal(preamble.includes('\\setmainfont{Liberation Serif}'), true);
+  });
+
+  it('counts \\textbf{ tags accurately and includes concrete bold examples in prompt', () => {
+    assert.equal(MIN_TEXTBF_COUNT, 12);
+    assert.equal(countTextbfTags('\\textbf{A} plain \\textbf{B}'), 2);
+
+    const prompt = buildResumeTailoringPrompt(
+      { companyName: 'Acme', jobTitle: 'Quality Analyst', matchingSkills: ['Selenium', 'SQL'] },
+      '\\begin{document}\\end{document}',
+      { previousBoldCount: 5 }
+    );
+    assert.equal(prompt.includes('CRITICAL RETRY CORRECTION'), true);
+    assert.equal(prompt.includes('\\textbf{Quality Analyst}'), true);
+    assert.equal(prompt.includes('Automated Testing'), true);
+  });
+});
