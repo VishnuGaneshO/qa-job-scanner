@@ -45,6 +45,7 @@ jobs:
           "
 
       - name: Commit and push refreshed kerala_companies.json
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
