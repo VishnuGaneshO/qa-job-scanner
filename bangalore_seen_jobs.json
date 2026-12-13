@@ -1075,5 +1075,16 @@
     "directJobLink": "https://www.okta.com/company/careers/job-listing/?gh_jid=7744555",
     "hrEmail": "",
     "firstSeen": "2026-12-12T18:59:54.942Z"
+  },
+  {
+    "urlKey": "https://www.rubrik.com/company/careers/departments/job.8377184?gh_jid=8377184",
+    "titleKey": "rubrik:::softwareengineeruitest",
+    "fingerprint": "https://www.rubrik.com/company/careers/departments/job.8377184?gh_jid=8377184",
+    "companyName": "Rubrik",
+    "jobTitle": "Software Engineer - UI Test",
+    "location": "Bengaluru / India Remote",
+    "directJobLink": "https://www.rubrik.com/company/careers/departments/job.8377184?gh_jid=8377184",
+    "hrEmail": "hr@rubrik.com",
+    "firstSeen": "2026-12-13T18:33:50.767Z"
   }
 ]
