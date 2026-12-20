@@ -1,1 +1,57 @@
-[]
+[
+  {
+    "urlKey": "https://profferit.in/career?job_id=z5G7h3l6a1kMvyS65NP3c-4MEa0qvH3XH94UOBpxl6Q%3D",
+    "titleKey": "profferitconsultancy:::qaengineer",
+    "fingerprint": "https://profferit.in/career?job_id=z5G7h3l6a1kMvyS65NP3c-4MEa0qvH3XH94UOBpxl6Q%3D",
+    "companyName": "Proffer It Consultancy",
+    "jobTitle": "QA Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://profferit.in/career/?job_id=z5G7h3l6a1kMvyS65NP3c-4MEa0qvH3XH94UOBpxl6Q=",
+    "hrEmail": "",
+    "firstSeen": "2026-12-20T09:46:29.616Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-software-testing-engineer-virtusa-pune-chennai-bengaluru-7-to-9-years-201226004457",
+    "titleKey": "virtusa:::seniorsoftwaretestingengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-software-testing-engineer-virtusa-pune-chennai-bengaluru-7-to-9-years-201226004457",
+    "companyName": "Virtusa",
+    "jobTitle": "Senior Software Testing Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-software-testing-engineer-virtusa-pune-chennai-bengaluru-7-to-9-years-201226004457",
+    "hrEmail": "",
+    "firstSeen": "2026-12-20T09:46:29.616Z"
+  },
+  {
+    "urlKey": "https://www1.jobdiva.com/portal?a=bajdnw4w0yraloh1qse3s25s4wl54b0546be8ws8392toifs4y6rer0c7aoojvcn&jobid=15060047&country=IN",
+    "titleKey": "clifyxtechnology:::automationtester",
+    "fingerprint": "https://www1.jobdiva.com/portal?a=bajdnw4w0yraloh1qse3s25s4wl54b0546be8ws8392toifs4y6rer0c7aoojvcn&jobid=15060047&country=IN",
+    "companyName": "Clifyx Technology",
+    "jobTitle": "Automation Tester",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www1.jobdiva.com/portal/?a=bajdnw4w0yraloh1qse3s25s4wl54b0546be8ws8392toifs4y6rer0c7aoojvcn&jobid=15060047&country=IN#/jobs/31380770",
+    "hrEmail": "",
+    "firstSeen": "2026-12-20T09:46:29.616Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-python-automation-test-engineer-with-ai-epam-systems-hyderabad-chennai-bengaluru-5-to-8-years-040926018148",
+    "titleKey": "epamsystems:::seniorpythonautomationtestengineerwithai",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-python-automation-test-engineer-with-ai-epam-systems-hyderabad-chennai-bengaluru-5-to-8-years-040926018148",
+    "companyName": "Epam Systems",
+    "jobTitle": "Senior Python Automation Test Engineer with AI",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-python-automation-test-engineer-with-ai-epam-systems-hyderabad-chennai-bengaluru-5-to-8-years-040926018148",
+    "hrEmail": "",
+    "firstSeen": "2026-12-20T09:46:29.616Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-salesforce-tester-experience-with-playwright-and-crt-required-cloud-talent-search-hyderabad-chennai-bengaluru-6-to-11-years-170926024490",
+    "titleKey": "cloudtalentsearch:::salesforcetesterexperiencewithplaywrightandcrtrequired",
+    "fingerprint": "https://www.naukri.com/job-listings-salesforce-tester-experience-with-playwright-and-crt-required-cloud-talent-search-hyderabad-chennai-bengaluru-6-to-11-years-170926024490",
+    "companyName": "Cloud Talent Search",
+    "jobTitle": "Salesforce Tester - Experience with Playwright and CRT  Required",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-salesforce-tester-experience-with-playwright-and-crt-required-cloud-talent-search-hyderabad-chennai-bengaluru-6-to-11-years-170926024490",
+    "hrEmail": "",
+    "firstSeen": "2026-12-20T09:46:29.616Z"
+  }
+]
