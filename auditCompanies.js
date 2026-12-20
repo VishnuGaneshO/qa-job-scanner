@@ -4,7 +4,8 @@ const { pingAtsCompany } = require('./atsHelper');
 
 const COMPANY_FILES = [
   path.join(__dirname, 'bangalore_companies.json'),
-  path.join(__dirname, 'kerala_ats_companies.json')
+  path.join(__dirname, 'kerala_ats_companies.json'),
+  path.join(__dirname, 'chennai_companies.json')
 ];
 
 async function auditFile(filePath) {
