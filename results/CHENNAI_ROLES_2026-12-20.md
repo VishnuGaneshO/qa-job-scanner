@@ -1,8 +1,8 @@
 # Chennai QA Scanner - Verified Active Openings
 
 ### 📋 Run Summary
-- **Last Run:** Sunday, 20 December 2026 at 2:36:03 pm IST
-- **Status:** Completed with 1 Warning(s)/Error(s)
+- **Last Run:** Sunday, 20 December 2026 at 2:37:47 pm IST
+- **Status:** Completed with 4 Warning(s)/Error(s)
 - **Verified ATS Companies Checked:** 68 (6-platform engine)
 - **Freshness Window:** Strict <= 14 days
 - **Candidates Verified via Groq:** 0
@@ -19,5 +19,8 @@
 
 | Error Type | Affected Target(s) | Occurrences | Error Message / Details |
 | :--- | :--- | :--- | :--- |
+| **ATS Fetch Warning** | Chennai ATS | 1 | `PayPal (workday): Workday HTTP 429` |
+| **ATS Fetch Warning** | Chennai ATS | 1 | `Broadcom (workday): Workday HTTP 429` |
+| **ATS Fetch Warning** | Chennai ATS | 1 | `KLA (workday): Workday HTTP 429` |
 | **ATS Fetch Warning** | Chennai ATS | 1 | `AstraZeneca (workday): Workday HTTP 429` |
 
