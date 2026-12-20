@@ -380,3 +380,73 @@ describe('isChennaiOrIndiaRemote location filter', () => {
     assert.equal(isChennaiOrIndiaRemote('London, UK (Remote)'), false);
   });
 });
+
+
+const {
+  isWorkdayMultiLocationText,
+  matchesWorkdayLocation,
+  detectAtsTokenFromUrl,
+  fetchJsonWithTimeout
+} = require('../atsHelper');
+
+describe('Workday multi-location blind spot, 429 retry, and ATS auto-harvest', () => {
+  it('detects Workday multi-location labels and inspects location + additionalLocations', () => {
+    assert.equal(isWorkdayMultiLocationText('2 Locations'), true);
+    assert.equal(isWorkdayMultiLocationText('3 Locations'), true);
+    assert.equal(isWorkdayMultiLocationText('Multiple Locations'), true);
+    assert.equal(isWorkdayMultiLocationText('Mumbai, India'), false);
+
+    const matchInfo = {
+      location: 'Bengaluru, India',
+      additionalLocations: ['Chennai, Tamil Nadu, India']
+    };
+    assert.equal(matchesWorkdayLocation(matchInfo, '2 Locations', isChennaiOrIndiaRemote), true);
+
+    const noMatchInfo = {
+      location: 'Pune, India',
+      additionalLocations: ['Hyderabad, India']
+    };
+    assert.equal(matchesWorkdayLocation(noMatchInfo, '2 Locations', isChennaiOrIndiaRemote), false);
+  });
+
+  it('retries automatically on HTTP 429 and recovers when a subsequent attempt returns 200', async () => {
+    const originalFetch = global.fetch;
+    let calls = 0;
+    global.fetch = async () => {
+      calls++;
+      if (calls === 1) {
+        return { ok: false, status: 429, json: async () => ({}) };
+      }
+      return { ok: true, status: 200, json: async () => ({ jobPostings: [{ title: 'SDET' }] }) };
+    };
+
+    try {
+      const res = await fetchJsonWithTimeout('https://example.test/jobs', 5000, {}, [10, 10]);
+      assert.equal(res.ok, true);
+      assert.equal(res.status, 200);
+      assert.equal(calls, 2);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it('detects ATS platform and board token from JobSpy job_url_direct URLs', () => {
+    assert.deepEqual(
+      detectAtsTokenFromUrl('https://boards.greenhouse.io/freshworks/jobs/12345'),
+      { ats: 'greenhouse', boardToken: 'freshworks' }
+    );
+    assert.deepEqual(
+      detectAtsTokenFromUrl('https://jobs.lever.co/chargebee/abc-123'),
+      { ats: 'lever', boardToken: 'chargebee' }
+    );
+    assert.deepEqual(
+      detectAtsTokenFromUrl('https://jobs.ashbyhq.com/thoughtworks/role-1'),
+      { ats: 'ashby', boardToken: 'thoughtworks' }
+    );
+    assert.deepEqual(
+      detectAtsTokenFromUrl('https://comcast.wd115.myworkdayjobs.com/en-US/Comcast_Careers/job/Chennai/QA_R123'),
+      { ats: 'workday', workdayHost: 'comcast.wd115.myworkdayjobs.com', tenant: 'comcast', board: 'Comcast_Careers' }
+    );
+    assert.equal(detectAtsTokenFromUrl('https://company.com/careers/qa-engineer'), null);
+  });
+});

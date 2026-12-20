@@ -4,6 +4,9 @@ const MAX_ATS_AGE_DAYS = 14;
 const ATS_FETCH_TIMEOUT_MS = 20000;
 const MAX_TEXT_CHARS = 2500;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const WORKDAY_COMPANY_DELAY_MS = 2000;
+const WORKDAY_TERM_DELAY_MS = 800;
+const WORKDAY_RETRY_DELAYS_MS = [5000, 12000];
 
 const THIRD_PARTY_ATS_DOMAINS = [
   'greenhouse.io',
@@ -44,6 +47,42 @@ const THIRD_PARTY_ATS_DOMAINS = [
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const WORKDAY_HEADERS = {
+  Accept: 'application/json',
+  'Accept-Language': 'en-US,en;q=0.9',
+  'User-Agent': USER_AGENT
+};
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function isWorkdayMultiLocationText(locationText) {
+  const str = String(locationText || '');
+  return /\d+\s+locations?/i.test(str) || /multiple\s+locations?/i.test(str);
+}
+
+function extractWorkdayLocationList(info = {}, listLoc = '') {
+  const rawAdditional = Array.isArray(info.additionalLocations) ? info.additionalLocations : [];
+  const additionalStrings = rawAdditional
+    .map(item => (typeof item === 'string' ? item : item?.descriptor || item?.location || ''))
+    .filter(Boolean);
+  const parts = [info.location, ...additionalStrings, listLoc].map(s => String(s || '').trim()).filter(Boolean);
+  const unique = [...new Set(parts)];
+  return {
+    allLocs: unique.join(', '),
+    parts: unique
+  };
+}
+
+function matchesWorkdayLocation(info, listLoc, regionFilter) {
+  if (typeof regionFilter !== 'function') return true;
+  const ctx = { country: info?.country?.descriptor || '' };
+  const { allLocs, parts } = extractWorkdayLocationList(info, listLoc);
+  if (parts.some(p => regionFilter(p, ctx))) return true;
+  return regionFilter(allLocs, ctx);
+}
 
 /**
  * Extracts normalized root domain from a URL for comparison.
@@ -217,59 +256,89 @@ function isJobFresh(dateInput, nowMs = Date.now(), maxDays = MAX_ATS_AGE_DAYS) {
 }
 
 /**
- * Fetch JSON with timeout and graceful error handling.
+ * Retries a fetch operation on HTTP 429 or 5xx responses using configured backoff delays.
  */
-async function fetchJsonWithTimeout(url, timeoutMs = ATS_FETCH_TIMEOUT_MS, extraHeaders = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': USER_AGENT,
-        ...extraHeaders
-      }
-    });
-    if (!res.ok) {
-      return { ok: false, status: res.status, data: null };
-    }
-    const data = await res.json();
-    return { ok: true, status: res.status, data };
-  } catch (err) {
-    return { ok: false, status: 0, error: err.message || String(err), data: null };
-  } finally {
-    clearTimeout(timer);
+async function executeWithRetry(operation, retryDelaysMs = []) {
+  let result = await operation();
+  for (let i = 0; i < retryDelaysMs.length; i++) {
+    const shouldRetry = !result.ok && (result.status === 429 || result.status >= 500);
+    if (!shouldRetry) break;
+    await sleep(retryDelaysMs[i]);
+    result = await operation();
   }
+  return result;
 }
 
 /**
- * POST JSON with timeout (used by Workday CXS endpoint).
+ * Fetch JSON with timeout, optional retry on 429/5xx, and graceful error handling.
  */
-async function postJsonWithTimeout(url, body, timeoutMs = ATS_FETCH_TIMEOUT_MS) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'User-Agent': USER_AGENT
-      },
-      body: JSON.stringify(body)
-    });
-    if (!res.ok) {
-      return { ok: false, status: res.status, data: null };
+async function fetchJsonWithTimeout(
+  url,
+  timeoutMs = ATS_FETCH_TIMEOUT_MS,
+  extraHeaders = {},
+  retryDelaysMs = []
+) {
+  return executeWithRetry(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': USER_AGENT,
+          ...extraHeaders
+        }
+      });
+      if (!res.ok) {
+        return { ok: false, status: res.status, data: null };
+      }
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    } catch (err) {
+      return { ok: false, status: 0, error: err.message || String(err), data: null };
+    } finally {
+      clearTimeout(timer);
     }
-    const data = await res.json();
-    return { ok: true, status: res.status, data };
-  } catch (err) {
-    return { ok: false, status: 0, error: err.message || String(err), data: null };
-  } finally {
-    clearTimeout(timer);
-  }
+  }, retryDelaysMs);
+}
+
+/**
+ * POST JSON with timeout and optional retry on 429/5xx (used by Workday CXS endpoint).
+ */
+async function postJsonWithTimeout(
+  url,
+  body,
+  timeoutMs = ATS_FETCH_TIMEOUT_MS,
+  extraHeaders = {},
+  retryDelaysMs = []
+) {
+  return executeWithRetry(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': USER_AGENT,
+          ...extraHeaders
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        return { ok: false, status: res.status, data: null };
+      }
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    } catch (err) {
+      return { ok: false, status: 0, error: err.message || String(err), data: null };
+    } finally {
+      clearTimeout(timer);
+    }
+  }, retryDelaysMs);
 }
 
 /**
@@ -337,7 +406,15 @@ function shouldSkipPreFilter(options, companyName, jobTitle, atsJobUrl) {
 }
 
 async function fetchGreenhouseJobs(company, regionFilter, options = {}) {
-  const stats = { staleFiltered: 0, preSkipped: 0 };
+  const stats = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0,
+    staleFiltered: 0,
+    preSkipped: 0
+  };
   const url = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(company.boardToken)}/jobs?content=true`;
   const res = await fetchJsonWithTimeout(url);
   if (!res.ok) {
@@ -345,19 +422,23 @@ async function fetchGreenhouseJobs(company, regionFilter, options = {}) {
   }
 
   const jobs = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+  stats.rawFetched = jobs.length;
   const candidates = [];
 
   for (const j of jobs) {
     const title = (j.title || '').trim();
     if (!title || !isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    stats.titleMatched++;
 
     const loc = j.location?.name || '';
     if (typeof regionFilter === 'function' && !regionFilter(loc)) continue;
+    stats.locationMatched++;
 
     if (!isJobFresh(j.updated_at)) {
       stats.staleFiltered++;
       continue;
     }
+    stats.freshMatched++;
 
     const atsJobUrl = j.absolute_url || `https://boards.greenhouse.io/${company.boardToken}/jobs/${j.id}`;
     if (shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
@@ -378,11 +459,20 @@ async function fetchGreenhouseJobs(company, regionFilter, options = {}) {
     );
   }
 
+  stats.unseenCandidates = candidates.length;
   return { ok: true, candidates, stats };
 }
 
 async function fetchLeverJobs(company, regionFilter, options = {}) {
-  const stats = { staleFiltered: 0, preSkipped: 0 };
+  const stats = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0,
+    staleFiltered: 0,
+    preSkipped: 0
+  };
   const url = `https://api.lever.co/v0/postings/${encodeURIComponent(company.boardToken)}?mode=json`;
   const res = await fetchJsonWithTimeout(url);
   if (!res.ok) {
@@ -390,21 +480,25 @@ async function fetchLeverJobs(company, regionFilter, options = {}) {
   }
 
   const jobs = Array.isArray(res.data) ? res.data : [];
+  stats.rawFetched = jobs.length;
   const candidates = [];
 
   for (const j of jobs) {
     const title = (j.text || '').trim();
     if (!title || !isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    stats.titleMatched++;
 
     const loc = [j.categories?.location, ...(j.categories?.allLocations || [])].filter(Boolean).join(', ');
     if (typeof regionFilter === 'function' && !regionFilter(loc, { workplaceType: j.workplaceType || '', country: j.country || '' })) {
       continue;
     }
+    stats.locationMatched++;
 
     if (!isJobFresh(j.createdAt)) {
       stats.staleFiltered++;
       continue;
     }
+    stats.freshMatched++;
 
     const atsJobUrl = j.hostedUrl || j.applyUrl || '';
     if (shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
@@ -431,11 +525,20 @@ async function fetchLeverJobs(company, regionFilter, options = {}) {
     );
   }
 
+  stats.unseenCandidates = candidates.length;
   return { ok: true, candidates, stats };
 }
 
 async function fetchAshbyJobs(company, regionFilter, options = {}) {
-  const stats = { staleFiltered: 0, preSkipped: 0 };
+  const stats = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0,
+    staleFiltered: 0,
+    preSkipped: 0
+  };
   const url = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(company.boardToken)}`;
   const res = await fetchJsonWithTimeout(url);
   if (!res.ok) {
@@ -443,12 +546,14 @@ async function fetchAshbyJobs(company, regionFilter, options = {}) {
   }
 
   const jobs = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+  const listedJobs = jobs.filter(j => j.isListed !== false);
+  stats.rawFetched = listedJobs.length;
   const candidates = [];
 
-  for (const j of jobs) {
-    if (j.isListed === false) continue;
+  for (const j of listedJobs) {
     const title = (j.title || '').trim();
     if (!title || !isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    stats.titleMatched++;
 
     const secondaryLocs = Array.isArray(j.secondaryLocations)
       ? j.secondaryLocations.map(s => s.location || s.locationName || '').filter(Boolean)
@@ -458,11 +563,13 @@ async function fetchAshbyJobs(company, regionFilter, options = {}) {
     if (typeof regionFilter === 'function' && !regionFilter(loc, { isRemote: Boolean(j.isRemote), workplaceType: j.workplaceType || '' })) {
       continue;
     }
+    stats.locationMatched++;
 
     if (!isJobFresh(j.publishedAt)) {
       stats.staleFiltered++;
       continue;
     }
+    stats.freshMatched++;
 
     const atsJobUrl = j.jobUrl || j.applyUrl || '';
     if (shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
@@ -483,11 +590,20 @@ async function fetchAshbyJobs(company, regionFilter, options = {}) {
     );
   }
 
+  stats.unseenCandidates = candidates.length;
   return { ok: true, candidates, stats };
 }
 
 async function fetchSmartRecruitersJobs(company, regionFilter, options = {}) {
-  const stats = { staleFiltered: 0, preSkipped: 0 };
+  const stats = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0,
+    staleFiltered: 0,
+    preSkipped: 0
+  };
   const listUrl = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(company.boardToken)}/postings?limit=100`;
   const res = await fetchJsonWithTimeout(listUrl);
   if (!res.ok) {
@@ -495,11 +611,13 @@ async function fetchSmartRecruitersJobs(company, regionFilter, options = {}) {
   }
 
   const postings = Array.isArray(res.data?.content) ? res.data.content : [];
+  stats.rawFetched = postings.length;
   const candidates = [];
 
   for (const p of postings) {
     const title = (p.name || '').trim();
     if (!title || !isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    stats.titleMatched++;
 
     const locObj = p.location || {};
     const locParts = [locObj.city, locObj.region, locObj.country].filter(Boolean);
@@ -509,11 +627,13 @@ async function fetchSmartRecruitersJobs(company, regionFilter, options = {}) {
     if (typeof regionFilter === 'function' && !regionFilter(locStr, { country: locObj.country || '', isRemote: Boolean(locObj.remote) })) {
       continue;
     }
+    stats.locationMatched++;
 
     if (!isJobFresh(p.releasedDate)) {
       stats.staleFiltered++;
       continue;
     }
+    stats.freshMatched++;
 
     const atsJobUrl = `https://jobs.smartrecruiters.com/${company.boardToken}/${p.id}`;
     if (shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
@@ -550,11 +670,20 @@ async function fetchSmartRecruitersJobs(company, regionFilter, options = {}) {
     );
   }
 
+  stats.unseenCandidates = candidates.length;
   return { ok: true, candidates, stats };
 }
 
 async function fetchWorkdayJobs(company, regionFilter, options = {}) {
-  const stats = { staleFiltered: 0, preSkipped: 0 };
+  const stats = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0,
+    staleFiltered: 0,
+    preSkipped: 0
+  };
   const host = company.workdayHost;
   const tenant = company.tenant;
   const board = company.board;
@@ -569,83 +698,109 @@ async function fetchWorkdayJobs(company, regionFilter, options = {}) {
   let lastError = null;
   let anySuccess = false;
 
-  for (const term of searchTerms) {
-    const res = await postJsonWithTimeout(endpoint, {
-      appliedFacets: {},
-      limit: 20,
-      offset: 0,
-      searchText: term
-    });
+  for (let t = 0; t < searchTerms.length; t++) {
+    const term = searchTerms[t];
+    const res = await postJsonWithTimeout(
+      endpoint,
+      {
+        appliedFacets: {},
+        limit: 20,
+        offset: 0,
+        searchText: term
+      },
+      ATS_FETCH_TIMEOUT_MS,
+      WORKDAY_HEADERS,
+      WORKDAY_RETRY_DELAYS_MS
+    );
+
     if (!res.ok) {
       lastError = `Workday HTTP ${res.status || res.error}`;
-      continue;
-    }
-    anySuccess = true;
-    const postings = Array.isArray(res.data?.jobPostings) ? res.data.jobPostings : [];
-    for (const p of postings) {
-      if (p.externalPath && !seenPaths.has(p.externalPath)) {
-        seenPaths.set(p.externalPath, p);
+    } else {
+      anySuccess = true;
+      const postings = Array.isArray(res.data?.jobPostings) ? res.data.jobPostings : [];
+      for (const p of postings) {
+        if (p.externalPath && !seenPaths.has(p.externalPath)) {
+          seenPaths.set(p.externalPath, p);
+        }
       }
     }
-    await new Promise(r => setTimeout(r, 400));
+
+    if (t < searchTerms.length - 1) {
+      await sleep(WORKDAY_TERM_DELAY_MS);
+    }
   }
 
   if (!anySuccess) {
     return { ok: false, warning: lastError || 'Workday request failed', candidates: [], stats };
   }
 
+  stats.rawFetched = seenPaths.size;
   const candidates = [];
 
   for (const [externalPath, posting] of seenPaths.entries()) {
     const title = (posting.title || '').trim();
     if (!title || !isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    stats.titleMatched++;
 
     const listLoc = posting.locationsText || '';
-    if (listLoc && !/locations/i.test(listLoc) && typeof regionFilter === 'function' && !regionFilter(listLoc)) {
+    const isMultiLoc = isWorkdayMultiLocationText(listLoc);
+
+    // Do NOT drop multi-location postings ("2 Locations", etc.) before fetching detail JSON
+    if (listLoc && !isMultiLoc && typeof regionFilter === 'function' && !regionFilter(listLoc)) {
       continue;
     }
 
-    if (posting.postedOn && !isJobFresh(posting.postedOn)) {
+    // Fast stale drop if list card explicitly states Posted 15+ / 30+ Days Ago on single-location roles
+    if (!isMultiLoc && posting.postedOn && !isJobFresh(posting.postedOn)) {
+      stats.locationMatched++;
       stats.staleFiltered++;
       continue;
     }
 
     const atsJobUrl = `https://${host}/en-US/${board}${externalPath}`;
-    if (shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
+    if (!isMultiLoc && shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
+      stats.locationMatched++;
+      stats.freshMatched++;
       stats.preSkipped++;
       continue;
     }
 
     const detailEndpoint = `https://${host}/wday/cxs/${encodeURIComponent(tenant)}/${encodeURIComponent(board)}${externalPath}`;
-    const detailRes = await fetchJsonWithTimeout(detailEndpoint, 15000);
+    const detailRes = await fetchJsonWithTimeout(
+      detailEndpoint,
+      15000,
+      WORKDAY_HEADERS,
+      WORKDAY_RETRY_DELAYS_MS
+    );
     if (!detailRes.ok || !detailRes.data?.jobPostingInfo) {
       continue;
     }
 
     const info = detailRes.data.jobPostingInfo;
+    if (!matchesWorkdayLocation(info, listLoc, regionFilter)) {
+      continue;
+    }
+    stats.locationMatched++;
+
     const postedOn = info.postedOn || info.startDate || posting.postedOn || '';
     if (!isJobFresh(postedOn)) {
       stats.staleFiltered++;
       continue;
     }
+    stats.freshMatched++;
 
-    const allLocs = [
-      info.location,
-      ...(Array.isArray(info.additionalLocations) ? info.additionalLocations : []),
-      listLoc
-    ]
-      .filter(Boolean)
-      .join(', ');
-
-    if (typeof regionFilter === 'function' && !regionFilter(allLocs, { country: info.country?.descriptor || '' })) {
+    if (shouldSkipPreFilter(options, company.name, (info.title || title).trim(), info.externalUrl || atsJobUrl)) {
+      stats.preSkipped++;
       continue;
     }
+
+    const { allLocs } = extractWorkdayLocationList(info, listLoc);
 
     candidates.push(
       buildCandidate({
         company,
         title: (info.title || title).trim(),
-        location: info.location || listLoc,
+        location: allLocs || info.location || listLoc,
         atsJobUrl: info.externalUrl || atsJobUrl,
         jdRawText: info.jobDescription || '',
         postedDate: postedOn,
@@ -653,14 +808,23 @@ async function fetchWorkdayJobs(company, regionFilter, options = {}) {
       })
     );
 
-    await new Promise(r => setTimeout(r, 300));
+    await sleep(300);
   }
 
+  stats.unseenCandidates = candidates.length;
   return { ok: true, candidates, stats };
 }
 
 async function fetchWorkableJobs(company, regionFilter, options = {}) {
-  const stats = { staleFiltered: 0, preSkipped: 0 };
+  const stats = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0,
+    staleFiltered: 0,
+    preSkipped: 0
+  };
   const token = company.boardToken;
   if (!token) {
     return { ok: false, warning: 'Workable entry missing boardToken', candidates: [], stats };
@@ -673,11 +837,13 @@ async function fetchWorkableJobs(company, regionFilter, options = {}) {
   }
 
   const jobs = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+  stats.rawFetched = jobs.length;
   const candidates = [];
 
   for (const j of jobs) {
     const title = (j.title || '').trim();
     if (!title || !isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    stats.titleMatched++;
 
     const locParts = [j.city, j.state, j.country].filter(Boolean);
     if (j.telecommuting) locParts.push('Remote');
@@ -686,11 +852,13 @@ async function fetchWorkableJobs(company, regionFilter, options = {}) {
     if (typeof regionFilter === 'function' && !regionFilter(locStr, { country: j.country || '', isRemote: Boolean(j.telecommuting) })) {
       continue;
     }
+    stats.locationMatched++;
 
     if (!isJobFresh(j.published_on)) {
       stats.staleFiltered++;
       continue;
     }
+    stats.freshMatched++;
 
     const atsJobUrl = j.url || j.shortlink || `https://apply.workable.com/${token}/j/${j.shortcode}/`;
     if (shouldSkipPreFilter(options, company.name, title, atsJobUrl)) {
@@ -704,7 +872,7 @@ async function fetchWorkableJobs(company, regionFilter, options = {}) {
       if (htmlRes.ok && htmlRes.text) {
         jdRawText = htmlRes.text;
       }
-      await new Promise(r => setTimeout(r, 250));
+      await sleep(250);
     }
 
     if (!jdRawText) {
@@ -724,6 +892,7 @@ async function fetchWorkableJobs(company, regionFilter, options = {}) {
     );
   }
 
+  stats.unseenCandidates = candidates.length;
   return { ok: true, candidates, stats };
 }
 
@@ -749,17 +918,26 @@ async function fetchCompanyAtsJobs(company, regionFilter, options = {}) {
 
 /**
  * Fetches candidates across an array of ATS companies using concurrency pooling
- * for REST ATS boards and sequential pacing for Workday/Workable to avoid 429s.
+ * for REST ATS boards, sequential pacing for Workable, and strict 1-at-a-time
+ * pacing (2000ms company delay) for Workday to avoid HTTP 429 blocks.
  */
 async function fetchAllAtsCompanies(companies, regionFilter, options = {}) {
   const errors = [];
   const allCandidates = [];
+  const funnel = {
+    rawFetched: 0,
+    titleMatched: 0,
+    locationMatched: 0,
+    freshMatched: 0,
+    unseenCandidates: 0
+  };
   let totalStaleFiltered = 0;
   let totalPreSkipped = 0;
   let ignoredCompaniesCount = 0;
 
   const restCompanies = [];
-  const pacedCompanies = [];
+  const workableCompanies = [];
+  const workdayCompanies = [];
 
   for (const company of companies) {
     if (options.isCompanyIgnored && options.isCompanyIgnored(company.name)) {
@@ -767,10 +945,28 @@ async function fetchAllAtsCompanies(companies, regionFilter, options = {}) {
       continue;
     }
     const ats = (company.ats || '').toLowerCase();
-    if (ats === 'workday' || ats === 'workable') {
-      pacedCompanies.push(company);
+    if (ats === 'workday') {
+      workdayCompanies.push(company);
+    } else if (ats === 'workable') {
+      workableCompanies.push(company);
     } else {
       restCompanies.push(company);
+    }
+  }
+
+  function recordCompanyResult(company, res) {
+    const s = res.stats || {};
+    funnel.rawFetched += s.rawFetched || 0;
+    funnel.titleMatched += s.titleMatched || 0;
+    funnel.locationMatched += s.locationMatched || 0;
+    funnel.freshMatched += s.freshMatched || 0;
+    funnel.unseenCandidates += s.unseenCandidates || 0;
+    totalStaleFiltered += s.staleFiltered || 0;
+    totalPreSkipped += s.preSkipped || 0;
+    if (!res.ok) {
+      errors.push(`${company.name} (${company.ats}): ${res.warning}`);
+    } else {
+      allCandidates.push(...res.candidates);
     }
   }
 
@@ -782,13 +978,7 @@ async function fetchAllAtsCompanies(companies, regionFilter, options = {}) {
       const idx = cursor++;
       const company = restCompanies[idx];
       const res = await fetchCompanyAtsJobs(company, regionFilter, options);
-      totalStaleFiltered += res.stats?.staleFiltered || 0;
-      totalPreSkipped += res.stats?.preSkipped || 0;
-      if (!res.ok) {
-        errors.push(`${company.name} (${company.ats}): ${res.warning}`);
-      } else {
-        allCandidates.push(...res.candidates);
-      }
+      recordCompanyResult(company, res);
     }
   }
 
@@ -797,25 +987,33 @@ async function fetchAllAtsCompanies(companies, regionFilter, options = {}) {
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
   }
 
-  for (let i = 0; i < pacedCompanies.length; i++) {
-    const company = pacedCompanies[i];
+  for (let i = 0; i < workableCompanies.length; i++) {
+    const company = workableCompanies[i];
     const res = await fetchCompanyAtsJobs(company, regionFilter, options);
-    totalStaleFiltered += res.stats?.staleFiltered || 0;
-    totalPreSkipped += res.stats?.preSkipped || 0;
-    if (!res.ok) {
-      errors.push(`${company.name} (${company.ats}): ${res.warning}`);
-    } else {
-      allCandidates.push(...res.candidates);
-    }
-    if (i < pacedCompanies.length - 1) {
-      await new Promise(r => setTimeout(r, 900));
+    recordCompanyResult(company, res);
+    if (i < workableCompanies.length - 1) {
+      await sleep(1100);
     }
   }
+
+  for (let i = 0; i < workdayCompanies.length; i++) {
+    const company = workdayCompanies[i];
+    const res = await fetchCompanyAtsJobs(company, regionFilter, options);
+    recordCompanyResult(company, res);
+    if (i < workdayCompanies.length - 1) {
+      await sleep(WORKDAY_COMPANY_DELAY_MS);
+    }
+  }
+
+  console.log(
+    `📊 [ATS Funnel] Raw fetched: ${funnel.rawFetched} -> Title match: ${funnel.titleMatched} -> Location match: ${funnel.locationMatched} -> Within ${MAX_ATS_AGE_DAYS}d: ${funnel.freshMatched} -> Unseen candidates: ${funnel.unseenCandidates}`
+  );
 
   return {
     candidates: allCandidates,
     errors,
     stats: {
+      funnel,
       staleFiltered: totalStaleFiltered,
       preSkipped: totalPreSkipped,
       ignoredCompaniesCount
@@ -823,65 +1021,188 @@ async function fetchAllAtsCompanies(companies, regionFilter, options = {}) {
   };
 }
 
+const INDIA_AUDIT_REGEX =
+  /\b(india|chennai|tamil\s+nadu|bengaluru|bangalore|karnataka|hyderabad|telangana|pune|maharashtra|mumbai|delhi|ncr|gurgaon|gurugram|noida|kochi|trivandrum|thiruvananthapuram|kolkata)\b/i;
+
+function isIndiaAuditLocation(locationStr, countryStr = '') {
+  const c = String(countryStr || '').trim();
+  if (/^in$/i.test(c) || /\bindia\b/i.test(c)) return true;
+  return INDIA_AUDIT_REGEX.test(String(locationStr || ''));
+}
+
 /**
  * Lightweight board liveness ping for auditCompanies.js across all 6 ATS platforms.
+ * When auditOptions.regionFilter is passed, also reports India and target-region match counts.
  */
-async function pingAtsCompany(company) {
+async function pingAtsCompany(company, auditOptions = {}) {
   const ats = (company?.ats || '').toLowerCase();
+  const regionFilter = typeof auditOptions.regionFilter === 'function' ? auditOptions.regionFilter : null;
+
+  function buildAuditResult(status, jobsCount, { indiaCount = null, regionCount = null } = {}) {
+    return { company, ok: true, status, jobsCount, indiaCount, regionCount };
+  }
+
   if (ats === 'greenhouse') {
     const url = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(company.boardToken)}/jobs`;
     const res = await fetchJsonWithTimeout(url, 15000);
-    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0 };
-    const count = Array.isArray(res.data?.jobs) ? res.data.jobs.length : 0;
-    return { company, ok: true, status: 200, jobsCount: count };
+    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0, indiaCount: 0, regionCount: 0 };
+    const jobs = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+    const indiaCount = jobs.filter(j => isIndiaAuditLocation(j.location?.name || '')).length;
+    const regionCount = regionFilter ? jobs.filter(j => regionFilter(j.location?.name || '')).length : null;
+    return buildAuditResult(200, jobs.length, { indiaCount, regionCount });
   }
   if (ats === 'lever') {
     const url = `https://api.lever.co/v0/postings/${encodeURIComponent(company.boardToken)}?mode=json`;
     const res = await fetchJsonWithTimeout(url, 15000);
-    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0 };
-    const count = Array.isArray(res.data) ? res.data.length : 0;
-    return { company, ok: true, status: 200, jobsCount: count };
+    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0, indiaCount: 0, regionCount: 0 };
+    const jobs = Array.isArray(res.data) ? res.data : [];
+    const locOf = j => [j.categories?.location, ...(j.categories?.allLocations || [])].filter(Boolean).join(', ');
+    const indiaCount = jobs.filter(j => isIndiaAuditLocation(locOf(j), j.country || '')).length;
+    const regionCount = regionFilter
+      ? jobs.filter(j => regionFilter(locOf(j), { workplaceType: j.workplaceType || '', country: j.country || '' })).length
+      : null;
+    return buildAuditResult(200, jobs.length, { indiaCount, regionCount });
   }
   if (ats === 'ashby') {
     const url = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(company.boardToken)}`;
     const res = await fetchJsonWithTimeout(url, 15000);
-    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0 };
-    const count = Array.isArray(res.data?.jobs) ? res.data.jobs.length : 0;
-    return { company, ok: true, status: 200, jobsCount: count };
+    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0, indiaCount: 0, regionCount: 0 };
+    const jobs = (Array.isArray(res.data?.jobs) ? res.data.jobs : []).filter(j => j.isListed !== false);
+    const locOf = j => {
+      const sec = Array.isArray(j.secondaryLocations)
+        ? j.secondaryLocations.map(s => s.location || s.locationName || '').filter(Boolean)
+        : [];
+      return [j.location, ...sec].filter(Boolean).join(', ');
+    };
+    const indiaCount = jobs.filter(j => isIndiaAuditLocation(locOf(j))).length;
+    const regionCount = regionFilter
+      ? jobs.filter(j => regionFilter(locOf(j), { isRemote: Boolean(j.isRemote), workplaceType: j.workplaceType || '' })).length
+      : null;
+    return buildAuditResult(200, jobs.length, { indiaCount, regionCount });
   }
   if (ats === 'smartrecruiters') {
-    const url = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(company.boardToken)}/postings?limit=5`;
+    const url = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(company.boardToken)}/postings?limit=100`;
     const res = await fetchJsonWithTimeout(url, 15000);
-    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0 };
-    const count = typeof res.data?.totalFound === 'number'
-      ? res.data.totalFound
-      : (Array.isArray(res.data?.content) ? res.data.content.length : 0);
-    return { company, ok: true, status: 200, jobsCount: count };
+    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0, indiaCount: 0, regionCount: 0 };
+    const postings = Array.isArray(res.data?.content) ? res.data.content : [];
+    const count = typeof res.data?.totalFound === 'number' ? res.data.totalFound : postings.length;
+    const locOf = p => {
+      const o = p.location || {};
+      return [o.city, o.region, o.country, o.remote ? 'Remote' : ''].filter(Boolean).join(', ');
+    };
+    const indiaCount = postings.filter(p => isIndiaAuditLocation(locOf(p), p.location?.country || '')).length;
+    const regionCount = regionFilter
+      ? postings.filter(p => regionFilter(locOf(p), { country: p.location?.country || '', isRemote: Boolean(p.location?.remote) })).length
+      : null;
+    return buildAuditResult(200, count, { indiaCount, regionCount });
   }
   if (ats === 'workday') {
     const url = `https://${company.workdayHost}/wday/cxs/${encodeURIComponent(company.tenant)}/${encodeURIComponent(company.board)}/jobs`;
-    const res = await postJsonWithTimeout(url, { appliedFacets: {}, limit: 1, offset: 0, searchText: '' }, 15000);
-    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0 };
+    const res = await postJsonWithTimeout(
+      url,
+      { appliedFacets: {}, limit: 20, offset: 0, searchText: '' },
+      15000,
+      WORKDAY_HEADERS,
+      WORKDAY_RETRY_DELAYS_MS
+    );
+    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0, indiaCount: 0, regionCount: 0 };
     const count = typeof res.data?.total === 'number'
       ? res.data.total
       : (Array.isArray(res.data?.jobPostings) ? res.data.jobPostings.length : 0);
-    return { company, ok: true, status: 200, jobsCount: count };
+
+    let indiaCount = null;
+    let regionCount = null;
+    if (auditOptions.checkRegion) {
+      await sleep(WORKDAY_TERM_DELAY_MS);
+      const indiaRes = await postJsonWithTimeout(
+        url,
+        { appliedFacets: {}, limit: 20, offset: 0, searchText: auditOptions.searchText || 'Chennai' },
+        15000,
+        WORKDAY_HEADERS,
+        WORKDAY_RETRY_DELAYS_MS
+      );
+      if (indiaRes.ok) {
+        const postings = Array.isArray(indiaRes.data?.jobPostings) ? indiaRes.data.jobPostings : [];
+        const totalTerm = typeof indiaRes.data?.total === 'number' ? indiaRes.data.total : postings.length;
+        indiaCount = totalTerm;
+        regionCount = regionFilter
+          ? postings.filter(p => isWorkdayMultiLocationText(p.locationsText) || regionFilter(p.locationsText || '')).length
+          : totalTerm;
+      }
+    }
+    return buildAuditResult(200, count, { indiaCount, regionCount });
   }
   if (ats === 'workable') {
     const url = `https://apply.workable.com/api/v1/widget/accounts/${encodeURIComponent(company.boardToken)}`;
     const res = await fetchJsonWithTimeout(url, 15000);
-    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0 };
-    const count = Array.isArray(res.data?.jobs) ? res.data.jobs.length : 0;
-    return { company, ok: true, status: 200, jobsCount: count };
+    if (!res.ok) return { company, ok: false, status: res.status || res.error, jobsCount: 0, indiaCount: 0, regionCount: 0 };
+    const jobs = Array.isArray(res.data?.jobs) ? res.data.jobs : [];
+    const locOf = j => [j.city, j.state, j.country, j.telecommuting ? 'Remote' : ''].filter(Boolean).join(', ');
+    const indiaCount = jobs.filter(j => isIndiaAuditLocation(locOf(j), j.country || '')).length;
+    const regionCount = regionFilter
+      ? jobs.filter(j => regionFilter(locOf(j), { country: j.country || '', isRemote: Boolean(j.telecommuting) })).length
+      : null;
+    return buildAuditResult(200, jobs.length, { indiaCount, regionCount });
   }
 
-  return { company, ok: false, status: 'UNKNOWN_ATS', jobsCount: 0 };
+  return { company, ok: false, status: 'UNKNOWN_ATS', jobsCount: 0, indiaCount: 0, regionCount: 0 };
+}
+
+/**
+ * Detects an ATS platform and board token from a direct job URL
+ * (for auto-harvesting newly discovered company ATS boards).
+ */
+function detectAtsTokenFromUrl(rawUrl) {
+  if (!rawUrl) return null;
+  try {
+    const u = new URL(String(rawUrl).trim());
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const segments = u.pathname.split('/').filter(Boolean);
+
+    if ((host === 'boards.greenhouse.io' || host === 'job-boards.greenhouse.io' || host === 'boards.eu.greenhouse.io') && segments[0]) {
+      const token = segments[0] === 'embed' ? (u.searchParams.get('for') || '') : segments[0];
+      if (token) return { ats: 'greenhouse', boardToken: token };
+    }
+    if ((host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') && segments[0]) {
+      return { ats: 'lever', boardToken: segments[0] };
+    }
+    if (host === 'jobs.ashbyhq.com' && segments[0]) {
+      return { ats: 'ashby', boardToken: segments[0] };
+    }
+    if (host === 'jobs.smartrecruiters.com' && segments[0]) {
+      return { ats: 'smartrecruiters', boardToken: segments[0] };
+    }
+    if (host === 'apply.workable.com' && segments[0] && segments[0] !== 'j') {
+      return { ats: 'workable', boardToken: segments[0] };
+    }
+    if (host.endsWith('.myworkdayjobs.com')) {
+      const tenant = host.split('.')[0];
+      const cleanedSegs = segments.filter(s => !/^[a-z]{2}-[A-Z]{2}$/i.test(s) && s !== 'job' && s !== 'details');
+      const jobIdx = segments.indexOf('job');
+      let board = '';
+      if (jobIdx > 0) {
+        board = segments[jobIdx - 1];
+      } else if (cleanedSegs.length > 0) {
+        board = cleanedSegs[0];
+      }
+      if (tenant && board) {
+        return { ats: 'workday', workdayHost: host, tenant, board };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 module.exports = {
   MAX_ATS_AGE_DAYS,
   ATS_FETCH_TIMEOUT_MS,
   MAX_TEXT_CHARS,
+  WORKDAY_COMPANY_DELAY_MS,
+  WORKDAY_TERM_DELAY_MS,
+  WORKDAY_RETRY_DELAYS_MS,
+  WORKDAY_HEADERS,
   THIRD_PARTY_ATS_DOMAINS,
   USER_AGENT,
   getRootDomain,
@@ -890,6 +1211,10 @@ module.exports = {
   stripHtml,
   extractRelevantJdText,
   isJobFresh,
+  isWorkdayMultiLocationText,
+  extractWorkdayLocationList,
+  matchesWorkdayLocation,
+  detectAtsTokenFromUrl,
   fetchJsonWithTimeout,
   postJsonWithTimeout,
   fetchHtmlTextWithTimeout,
