@@ -355,3 +355,28 @@ describe('resumeHelper preamble locking, Tectonic XeTeX fix, and bold count', ()
     assert.equal(prompt.includes('Automated Testing'), true);
   });
 });
+
+
+const { isChennaiOrIndiaRemote } = require('../filterHelpers');
+
+describe('isChennaiOrIndiaRemote location filter', () => {
+  it('accepts Chennai, Tamil Nadu, OMR/Siruseri hubs, and India Remote', () => {
+    assert.equal(isChennaiOrIndiaRemote('Chennai, Tamil Nadu, India'), true);
+    assert.equal(isChennaiOrIndiaRemote('Tamil Nadu, India'), true);
+    assert.equal(isChennaiOrIndiaRemote('OMR, Sholinganallur'), true);
+    assert.equal(isChennaiOrIndiaRemote('Siruseri IT Park'), true);
+    assert.equal(isChennaiOrIndiaRemote('Guindy / Taramani / Perungudi'), true);
+    assert.equal(isChennaiOrIndiaRemote('Remote - India'), true);
+    assert.equal(isChennaiOrIndiaRemote('India Remote'), true);
+    assert.equal(isChennaiOrIndiaRemote('Remote', { country: 'India', isRemote: true }), true);
+  });
+
+  it('rejects non-Chennai Indian cities and foreign remote locations', () => {
+    assert.equal(isChennaiOrIndiaRemote('Mumbai, Maharashtra'), false);
+    assert.equal(isChennaiOrIndiaRemote('Pune, India'), false);
+    assert.equal(isChennaiOrIndiaRemote('Bengaluru, Karnataka'), false);
+    assert.equal(isChennaiOrIndiaRemote('Hyderabad, Telangana'), false);
+    assert.equal(isChennaiOrIndiaRemote('Remote - United States'), false);
+    assert.equal(isChennaiOrIndiaRemote('London, UK (Remote)'), false);
+  });
+});
