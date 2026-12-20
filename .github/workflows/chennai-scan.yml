@@ -32,6 +32,14 @@ jobs:
           sudo mv tectonic /usr/local/bin/
           tectonic --version
 
+      - name: Set up Python and install python-jobspy
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install python-jobspy
+        run: pip install --quiet python-jobspy
+
       - name: Run Chennai QA Scanner
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

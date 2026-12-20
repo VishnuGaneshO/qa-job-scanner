@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const { callGroqWithFallback, FALLBACK_MODELS, INTER_CALL_DELAY_MS } = require('./groqHelper');
 const { sendTelegramAlert, sendHighMatchAlerts } = require('./telegramHelper');
 const { cleanupOldResults, pruneExpiredSeenJobs } = require('./cleanupHelper');
@@ -7,6 +8,7 @@ const { isCompanyIgnored, shouldIgnoreJob } = require('./appliedFilter');
 const {
   MIN_MATCH_SCORE,
   isBlockedJobTitle,
+  isQaTitleCandidate,
   isExperienceMatch,
   meetsMatchScoreThreshold,
   extractHrEmail,
@@ -15,8 +17,12 @@ const {
 } = require('./filterHelpers');
 const {
   MAX_ATS_AGE_DAYS,
+  isThirdPartyAtsUrl,
   resolveOfficialApplyLink,
+  stripHtml,
   extractRelevantJdText,
+  isJobFresh,
+  detectAtsTokenFromUrl,
   fetchAllAtsCompanies
 } = require('./atsHelper');
 const { processHighMatchResumes } = require('./resumeHelper');
@@ -26,7 +32,152 @@ const { normalizeJobUrl, computeFingerprints, formatErrorsMarkdown } = require('
 const COMPANIES_FILE = path.join(__dirname, 'chennai_companies.json');
 const ARCHIVE_CSV_FILE = path.join(__dirname, 'chennai_jobs_archive.csv');
 const SEEN_JOBS_FILE = path.join(__dirname, 'chennai_seen_jobs.json');
+const JOBSPY_SCRIPT = path.join(__dirname, 'fetchJobSpy.py');
 const RESULTS_DIR = path.join(__dirname, 'results');
+
+function buildKnownAtsKeySet(companies) {
+  const keys = new Set();
+  for (const c of companies || []) {
+    const ats = String(c.ats || '').toLowerCase();
+    if (ats === 'workday' && c.workdayHost && c.board) {
+      keys.add(`workday:${c.workdayHost.toLowerCase()}:${c.board.toLowerCase()}`);
+    } else if (ats && c.boardToken) {
+      keys.add(`${ats}:${String(c.boardToken).toLowerCase()}`);
+    }
+  }
+  return keys;
+}
+
+/**
+ * Phase 2: 48-hour Live Feeder via python-jobspy (Indeed + Naukri, soft-fail if unavailable).
+ */
+function fetchJobSpyCandidates(companies, shouldSkipFn) {
+  if (!fs.existsSync(JOBSPY_SCRIPT)) {
+    console.warn('⚠️ [JobSpy] fetchJobSpy.py not found. Skipping Phase 2.');
+    return [];
+  }
+
+  const pythonCmds = process.platform === 'win32' ? ['python', 'py', 'python3'] : ['python3', 'python'];
+  let execResult = null;
+  let usedCmd = '';
+
+  for (const cmd of pythonCmds) {
+    const attempt = spawnSync(cmd, [JOBSPY_SCRIPT, '--location', 'Chennai, Tamil Nadu', '--hours', '48'], {
+      encoding: 'utf8',
+      timeout: 180000,
+      maxBuffer: 10 * 1024 * 1024
+    });
+    if (attempt.error && attempt.error.code === 'ENOENT') {
+      continue;
+    }
+    execResult = attempt;
+    usedCmd = cmd;
+    break;
+  }
+
+  if (!execResult) {
+    console.warn('⚠️ [JobSpy] Python runtime not available. Skipping Phase 2 gracefully.');
+    return [];
+  }
+
+  if (execResult.stderr && execResult.stderr.trim()) {
+    for (const line of execResult.stderr.trim().split(/\r?\n/)) {
+      console.log(line);
+    }
+  }
+
+  if (execResult.status !== 0 && !execResult.stdout?.trim()) {
+    console.warn(`⚠️ [JobSpy] ${usedCmd} exited with status ${execResult.status}. Skipping Phase 2.`);
+    return [];
+  }
+
+  let rows = [];
+  try {
+    rows = JSON.parse((execResult.stdout || '[]').trim());
+    if (!Array.isArray(rows)) rows = [];
+  } catch (err) {
+    console.warn(`⚠️ [JobSpy] Failed to parse JSON output (${err.message}). Skipping Phase 2.`);
+    return [];
+  }
+
+  const knownAtsKeys = buildKnownAtsKeySet(companies);
+  const candidates = [];
+  let titlePassed = 0;
+  let locPassed = 0;
+  let freshPassed = 0;
+
+  for (const row of rows) {
+    const title = String(row.title || '').trim();
+    const companyName = String(row.company || 'Unknown Company').trim();
+    const locationText = String(row.location || '').trim();
+    const directUrl = String(row.job_url_direct || '').trim();
+    const aggUrl = String(row.job_url || '').trim();
+    const companyCareersUrl =
+      row.company_url && !isThirdPartyAtsUrl(row.company_url) ? String(row.company_url).trim() : '';
+
+    // Auto-harvest newly discovered company ATS tokens from job_url_direct / job_url
+    const harvestSourceUrl = directUrl || aggUrl;
+    const harvested = detectAtsTokenFromUrl(harvestSourceUrl);
+    if (harvested) {
+      const key =
+        harvested.ats === 'workday'
+          ? `workday:${harvested.workdayHost.toLowerCase()}:${harvested.board.toLowerCase()}`
+          : `${harvested.ats}:${harvested.boardToken.toLowerCase()}`;
+      if (!knownAtsKeys.has(key)) {
+        knownAtsKeys.add(key);
+        const tokenLabel =
+          harvested.ats === 'workday'
+            ? `${harvested.workdayHost} (${harvested.tenant}/${harvested.board})`
+            : harvested.boardToken;
+        console.log(
+          `🌱 [ATS Auto-Harvest] Discovered new ${harvested.ats} board for "${companyName}": ${tokenLabel} (${harvestSourceUrl})`
+        );
+      }
+    }
+
+    if (!isQaTitleCandidate(title) || isBlockedJobTitle(title)) continue;
+    titlePassed++;
+
+    if (!isChennaiOrIndiaRemote(locationText)) continue;
+    locPassed++;
+
+    if (row.date_posted && !isJobFresh(row.date_posted, Date.now(), MAX_ATS_AGE_DAYS)) continue;
+    freshPassed++;
+
+    const preferredUrl = resolveOfficialApplyLink({
+      companyCareersUrl,
+      atsJobUrl: directUrl || aggUrl,
+      extractedOfficialUrl: directUrl && !isThirdPartyAtsUrl(directUrl) ? directUrl : ''
+    });
+    const atsJobUrl = directUrl || aggUrl;
+
+    if (shouldSkipFn({ companyName, jobTitle: title, atsJobUrl: preferredUrl || atsJobUrl })) {
+      continue;
+    }
+
+    const rawDesc = stripHtml(row.description || '');
+    const hrEmail = extractHrEmail(`${row.emails || ''}\n${rawDesc}`);
+
+    candidates.push({
+      companyName,
+      companyCareersUrl: companyCareersUrl || (directUrl && !isThirdPartyAtsUrl(directUrl) ? directUrl : ''),
+      ats: harvested?.ats || row.site || 'jobspy',
+      atsJobUrl,
+      directJobUrl: preferredUrl || atsJobUrl,
+      jobTitle: title,
+      locationText,
+      postedDate: row.date_posted || 'Last 48h',
+      hrEmail,
+      jdSnippet: extractRelevantJdText(rawDesc) || `Title: ${title}\nCompany: ${companyName}\nLocation: ${locationText}`,
+      source: `JobSpy (${row.site || 'web'})`
+    });
+  }
+
+  console.log(
+    `📊 [JobSpy Funnel] Raw: ${rows.length} -> Title match: ${titlePassed} -> Chennai/India match: ${locPassed} -> Fresh: ${freshPassed} -> Unseen candidates: ${candidates.length}`
+  );
+  return candidates;
+}
 
 /**
  * Returns today's date in IST formatted as YYYY-MM-DD.
@@ -336,9 +487,12 @@ async function runChennaiScan() {
     `[ATS Fast-Track] Checked ${companies.length} companies -> ${atsResult.candidates.length} unseen candidate(s) (${atsResult.stats.staleFiltered} stale >${MAX_ATS_AGE_DAYS}d dropped, ${atsResult.stats.preSkipped} already seen/ignored).`
   );
 
+  console.log(`\n================== PHASE 2: 48H JOBSPY LIVE FEEDER ==================`);
+  const jobSpyCandidates = fetchJobSpyCandidates(companies, shouldSkipBeforeDetailOrGroq);
+
   const uniqueCandidates = [];
   const batchFingerprints = new Set();
-  for (const c of atsResult.candidates) {
+  for (const c of [...atsResult.candidates, ...jobSpyCandidates]) {
     const { urlKey, titleKey } = computeFingerprints(c);
     if (seenFingerprints.has(urlKey) || seenFingerprints.has(titleKey)) continue;
     if (batchFingerprints.has(urlKey) || batchFingerprints.has(titleKey)) continue;
