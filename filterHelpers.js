@@ -90,6 +90,15 @@ const OTHER_INDIAN_CITIES_FOR_BANGALORE_REGEX =
 const OTHER_INDIAN_CITIES_FOR_KERALA_REGEX =
   /\b(bengaluru|bangalore|karnataka|mumbai|delhi|ncr|gurgaon|gurugram|noida|hyderabad|chennai|pune|kolkata|ahmedabad|jaipur|coimbatore|indore|chandigarh|bhubaneswar|nagpur|surat|vadodara)\b/i;
 
+const OTHER_INDIAN_CITIES_FOR_CHENNAI_REGEX =
+  /\b(bengaluru|bangalore|karnataka|mumbai|delhi|ncr|gurgaon|gurugram|noida|hyderabad|pune|kolkata|ahmedabad|jaipur|kochi|cochin|trivandrum|thiruvananthapuram|kozhikode|calicut|indore|chandigarh|bhubaneswar|nagpur|surat|vadodara)\b/i;
+
+const BANGALORE_REGION_REGEX = /\b(bengaluru|bangalore|karnataka)\b/i;
+const KERALA_REGION_REGEX =
+  /\b(kochi|cochin|ernakulam|kakkanad|infopark|thiruvananthapuram|trivandrum|technopark|kazhakuttam|kozhikode|calicut|cyberpark|thrissur|koratty|kerala)\b/i;
+const CHENNAI_REGION_REGEX =
+  /\b(chennai|tamil\s+nadu|omr|siruseri|guindy|taramani|perungudi|sholinganallur)\b/i;
+
 const FOREIGN_REGION_REGEX =
   /\b(usa|united states|u\.s\.|uk|united kingdom|london|canada|toronto|vancouver|germany|berlin|munich|france|paris|europe|eu|australia|sydney|melbourne|singapore|dubai|uae|ireland|dublin|netherlands|amsterdam|poland|brazil|mexico|latam|emea|apac|north america|americas|california|san francisco|new york|texas|austin|seattle)\b/i;
 
@@ -190,20 +199,20 @@ function extractHrEmail(text = '', mailtoLinks = []) {
 }
 
 /**
- * Location filter for Bangalore scanner: accepts ONLY Bengaluru/Bangalore/Karnataka or India Remote.
+ * Shared regional + India Remote matcher parameterized by region and excluded-city regexes.
  */
-function isBangaloreOrIndiaRemote(locationStr, extraContext = {}) {
+function matchesIndianRegionOrRemote(locationStr, extraContext = {}, regionRegex, otherCitiesRegex) {
   const loc = String(locationStr || '').trim();
   const country = String(extraContext.country || '').trim();
   const workplaceType = String(extraContext.workplaceType || '').trim();
   const isRemoteFlag =
     Boolean(extraContext.isRemote) || /\bremote\b/i.test(loc) || /\bremote\b/i.test(workplaceType);
 
-  if (/\b(bengaluru|bangalore|karnataka)\b/i.test(loc)) {
+  if (regionRegex.test(loc)) {
     return true;
   }
 
-  if (OTHER_INDIAN_CITIES_FOR_BANGALORE_REGEX.test(loc)) {
+  if (otherCitiesRegex.test(loc)) {
     return false;
   }
 
@@ -220,37 +229,39 @@ function isBangaloreOrIndiaRemote(locationStr, extraContext = {}) {
 }
 
 /**
+ * Location filter for Bangalore scanner: accepts ONLY Bengaluru/Bangalore/Karnataka or India Remote.
+ */
+function isBangaloreOrIndiaRemote(locationStr, extraContext = {}) {
+  return matchesIndianRegionOrRemote(
+    locationStr,
+    extraContext,
+    BANGALORE_REGION_REGEX,
+    OTHER_INDIAN_CITIES_FOR_BANGALORE_REGEX
+  );
+}
+
+/**
  * Location filter for Kerala enterprise ATS: accepts Kochi/Trivandrum/Kozhikode/Kerala or India Remote.
  */
 function isKeralaOrIndiaRemote(locationStr, extraContext = {}) {
-  const loc = String(locationStr || '').trim();
-  const country = String(extraContext.country || '').trim();
-  const workplaceType = String(extraContext.workplaceType || '').trim();
-  const isRemoteFlag =
-    Boolean(extraContext.isRemote) || /\bremote\b/i.test(loc) || /\bremote\b/i.test(workplaceType);
+  return matchesIndianRegionOrRemote(
+    locationStr,
+    extraContext,
+    KERALA_REGION_REGEX,
+    OTHER_INDIAN_CITIES_FOR_KERALA_REGEX
+  );
+}
 
-  if (
-    /\b(kochi|cochin|ernakulam|kakkanad|infopark|thiruvananthapuram|trivandrum|technopark|kazhakuttam|kozhikode|calicut|cyberpark|thrissur|koratty|kerala)\b/i.test(
-      loc
-    )
-  ) {
-    return true;
-  }
-
-  if (OTHER_INDIAN_CITIES_FOR_KERALA_REGEX.test(loc)) {
-    return false;
-  }
-
-  if (isRemoteFlag) {
-    if (FOREIGN_REGION_REGEX.test(loc) && !/\bindia\b/i.test(loc)) {
-      return false;
-    }
-    if (/\bindia\b/i.test(loc) || /^in$/i.test(country) || /\bindia\b/i.test(country)) {
-      return true;
-    }
-  }
-
-  return false;
+/**
+ * Location filter for Chennai scanner: accepts Chennai/Tamil Nadu/OMR hubs or India Remote.
+ */
+function isChennaiOrIndiaRemote(locationStr, extraContext = {}) {
+  return matchesIndianRegionOrRemote(
+    locationStr,
+    extraContext,
+    CHENNAI_REGION_REGEX,
+    OTHER_INDIAN_CITIES_FOR_CHENNAI_REGEX
+  );
 }
 
 const MONTH_MAP = {
@@ -377,6 +388,7 @@ module.exports = {
   extractHrEmail,
   isBangaloreOrIndiaRemote,
   isKeralaOrIndiaRemote,
+  isChennaiOrIndiaRemote,
   getTodayIstInfo,
   parsePortalDateToUtcMs,
   isPortalListingActive
