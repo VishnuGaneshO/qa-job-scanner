@@ -1,11 +1,11 @@
 # Kerala QA Scanner - Verified Active Openings
 
 ### 📋 Run Summary
-- **Last Run:** Sunday, 13 December 2026 at 11:37:24 pm IST
-- **Status:** Completed with 2 Warning(s)/Error(s)
-- **Tier 1 (IT Park Portals):** 447 card(s) across Infopark, Technopark, Cyberpark Kozhikode, UL CyberPark
+- **Last Run:** Monday, 21 December 2026 at 4:31:43 pm IST
+- **Status:** Completed with 1 Warning(s)/Error(s)
+- **Tier 1 (IT Park Portals):** 431 card(s) across Infopark, Technopark, Cyberpark Kozhikode, UL CyberPark
 - **Tier 2 (Enterprise ATS):** 12 verified ATS companies (6-platform engine)
-- **Candidates Verified via Groq:** 1
+- **Candidates Verified via Groq:** 0
 - **New Openings Found (Match >= 45%):** 0
 - **AI Verification:** Groq Multi-Model Fallback (`openai/gpt-oss-120b` / `qwen/qwen3.8-27b` / `openai/gpt-oss-20b`)
 
@@ -19,6 +19,5 @@
 
 | Error Type | Affected Target(s) | Occurrences | Error Message / Details |
 | :--- | :--- | :--- | :--- |
-| **Portal Crawl Error** | Infopark Portal | 1 | `page.goto: net::ERR_ABORTED at javascript:void(0);` |
 | **ATS Fetch Warning** | Kerala Enterprise ATS | 1 | `SOTI (workday): Workday HTTP 429` |
 
