@@ -196,5 +196,60 @@
     "directJobLink": "https://www.naukri.com/job-listings-manual-test-engineer-hinduja-tech-chennai-1-to-2-years-221226024998",
     "hrEmail": "",
     "firstSeen": "2026-12-22T11:53:17.144Z"
+  },
+  {
+    "urlKey": "https://www.accenture.com/in-en/careers/jobdetails?id=ATCI-5814796-S2071890_en&title=Quality+Engineer&SRC=RECNau",
+    "titleKey": "accenture:::qualityengineer",
+    "fingerprint": "https://www.accenture.com/in-en/careers/jobdetails?id=ATCI-5814796-S2071890_en&title=Quality+Engineer&SRC=RECNau",
+    "companyName": "Accenture",
+    "jobTitle": "Quality Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.accenture.com/in-en/careers/jobdetails?id=ATCI-5814796-S2071890_en&title=Quality+Engineer&SRC=RECNau",
+    "hrEmail": "",
+    "firstSeen": "2026-12-23T11:42:43.215Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-qa-automation-test-engineer-buzzworks-business-services-chennai-6-to-10-years-231226018974",
+    "titleKey": "buzzworksbusinessservices:::seniorqaautomationtestengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-qa-automation-test-engineer-buzzworks-business-services-chennai-6-to-10-years-231226018974",
+    "companyName": "Buzzworks Business Services",
+    "jobTitle": "Senior Qa Automation Test Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-qa-automation-test-engineer-buzzworks-business-services-chennai-6-to-10-years-231226018974",
+    "hrEmail": "",
+    "firstSeen": "2026-12-23T11:42:43.215Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-python-qa-people-prime-worldwide-hyderabad-pune-chennai-5-to-8-years-221226028722",
+    "titleKey": "peopleprimeworldwide:::pythonqa",
+    "fingerprint": "https://www.naukri.com/job-listings-python-qa-people-prime-worldwide-hyderabad-pune-chennai-5-to-8-years-221226028722",
+    "companyName": "People Prime Worldwide",
+    "jobTitle": "Python QA",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-python-qa-people-prime-worldwide-hyderabad-pune-chennai-5-to-8-years-221226028722",
+    "hrEmail": "",
+    "firstSeen": "2026-12-23T11:42:43.215Z"
+  },
+  {
+    "urlKey": "https://comcast.wd115.myworkdayjobs.com/Comcast_Careers/job/India---Chennai-Comcast-India-Engineering-Cent/Quality-and-Automation-Engineer-2_R445848",
+    "titleKey": "comcast:::qualityandautomationengineer2",
+    "fingerprint": "https://comcast.wd115.myworkdayjobs.com/Comcast_Careers/job/India---Chennai-Comcast-India-Engineering-Cent/Quality-and-Automation-Engineer-2_R445848",
+    "companyName": "Comcast",
+    "jobTitle": "Quality and Automation Engineer 2",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://jobs.comcast.com/",
+    "hrEmail": "",
+    "firstSeen": "2026-12-23T11:42:43.215Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-automation-engineer-4-to-8-years-erudio-technologies-hyderabad-chennai-bengaluru-4-to-8-years-231226015401",
+    "titleKey": "erudiotechnologies:::automationengineer4to8years",
+    "fingerprint": "https://www.naukri.com/job-listings-automation-engineer-4-to-8-years-erudio-technologies-hyderabad-chennai-bengaluru-4-to-8-years-231226015401",
+    "companyName": "Erudio Technologies",
+    "jobTitle": "Automation Engineer (4 To 8 Years )",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-automation-engineer-4-to-8-years-erudio-technologies-hyderabad-chennai-bengaluru-4-to-8-years-231226015401",
+    "hrEmail": "",
+    "firstSeen": "2026-12-23T11:42:43.215Z"
   }
 ]
