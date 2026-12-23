@@ -698,5 +698,27 @@
     "location": "Remote",
     "directJobLink": "https://jobs.lever.co/starcompliance/8f9e6942-9753-4614-a7be-89211a2aa445",
     "firstSeen": "2026-12-11T20:30:12.181Z"
+  },
+  {
+    "urlKey": "https://technopark.in/job-details/34992?job=Quality+Assurance+Senior+Lead",
+    "titleKey": "jobposting:::qualityassuranceseniorlead",
+    "fingerprint": "https://technopark.in/job-details/34992?job=Quality+Assurance+Senior+Lead",
+    "companyName": "Job Posting",
+    "jobTitle": "Quality Assurance Senior Lead",
+    "location": "Trivandrum",
+    "directJobLink": "https://technopark.in/job-details/34992?job=Quality%20Assurance%20Senior%20Lead",
+    "hrEmail": "careers@techversantinfotech.com",
+    "firstSeen": "2026-12-23T10:35:16.673Z"
+  },
+  {
+    "urlKey": "https://technopark.in/job-details/34991?job=Quality+Assurance+Engineer+%2FSenior+QA+Engineer",
+    "titleKey": "techversantinfotechpltd:::qualityassuranceengineerseniorqaengineer",
+    "fingerprint": "https://technopark.in/job-details/34991?job=Quality+Assurance+Engineer+%2FSenior+QA+Engineer",
+    "companyName": "Techversant Infotech (P) Ltd",
+    "jobTitle": "Quality Assurance Engineer /Senior QA Engineer",
+    "location": "Trivandrum",
+    "directJobLink": "https://technopark.in/job-details/34991?job=Quality%20Assurance%20Engineer%20%2FSenior%20QA%20Engineer",
+    "hrEmail": "careers@techversantinfotech.com",
+    "firstSeen": "2026-12-23T10:35:16.673Z"
   }
 ]
