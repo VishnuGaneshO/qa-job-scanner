@@ -273,5 +273,60 @@
     "directJobLink": "https://www.naukri.com/job-listings-test-engineer-capital-market-sightspectrum-mumbai-pune-chennai-2-to-10-years-231226031013",
     "hrEmail": "",
     "firstSeen": "2026-12-24T11:47:00.927Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-test-engineer-movate-technologies-hyderabad-chennai-bengaluru-0-to-5-years-251226009166",
+    "titleKey": "movatetechnologies:::testengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-test-engineer-movate-technologies-hyderabad-chennai-bengaluru-0-to-5-years-251226009166",
+    "companyName": "Movate Technologies",
+    "jobTitle": "Test Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-test-engineer-movate-technologies-hyderabad-chennai-bengaluru-0-to-5-years-251226009166",
+    "hrEmail": "",
+    "firstSeen": "2026-12-25T11:44:03.848Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-ai-testing-epam-systems-hyderabad-pune-chennai-6-to-11-years-011226027506",
+    "titleKey": "epamsystems:::aitesting",
+    "fingerprint": "https://www.naukri.com/job-listings-ai-testing-epam-systems-hyderabad-pune-chennai-6-to-11-years-011226027506",
+    "companyName": "Epam Systems",
+    "jobTitle": "AI Testing",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-ai-testing-epam-systems-hyderabad-pune-chennai-6-to-11-years-011226027506",
+    "hrEmail": "",
+    "firstSeen": "2026-12-25T11:44:03.848Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-python-automation-test-engineer-epam-systems-hyderabad-chennai-bengaluru-5-to-8-years-040926020181",
+    "titleKey": "epamsystems:::seniorpythonautomationtestengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-python-automation-test-engineer-epam-systems-hyderabad-chennai-bengaluru-5-to-8-years-040926020181",
+    "companyName": "Epam Systems",
+    "jobTitle": "Senior Python Automation Test Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-python-automation-test-engineer-epam-systems-hyderabad-chennai-bengaluru-5-to-8-years-040926020181",
+    "hrEmail": "",
+    "firstSeen": "2026-12-25T11:44:03.848Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-test-architect-app-modernization-epam-systems-hyderabad-pune-chennai-12-to-17-years-111226025613",
+    "titleKey": "epamsystems:::testarchitectappmodernization",
+    "fingerprint": "https://www.naukri.com/job-listings-test-architect-app-modernization-epam-systems-hyderabad-pune-chennai-12-to-17-years-111226025613",
+    "companyName": "Epam Systems",
+    "jobTitle": "Test Architect - App Modernization",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-test-architect-app-modernization-epam-systems-hyderabad-pune-chennai-12-to-17-years-111226025613",
+    "hrEmail": "",
+    "firstSeen": "2026-12-25T11:44:03.848Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-immediate-openings-for-quality-analyst-hexaware-technologies-chennai-2-to-6-years-021226053857",
+    "titleKey": "hexawaretechnologies:::immediateopeningsforqualityanalyst",
+    "fingerprint": "https://www.naukri.com/job-listings-immediate-openings-for-quality-analyst-hexaware-technologies-chennai-2-to-6-years-021226053857",
+    "companyName": "Hexaware Technologies",
+    "jobTitle": "immediate Openings For Quality Analyst",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-immediate-openings-for-quality-analyst-hexaware-technologies-chennai-2-to-6-years-021226053857",
+    "hrEmail": "",
+    "firstSeen": "2026-12-25T11:44:03.848Z"
   }
 ]
