@@ -1,9 +1,9 @@
 # Kerala QA Scanner - Verified Active Openings
 
 ### 📋 Run Summary
-- **Last Run:** Friday, 18 December 2026 at 3:24:40 pm IST
+- **Last Run:** Saturday, 26 December 2026 at 3:55:46 pm IST
 - **Status:** Completed with 1 Warning(s)/Error(s)
-- **Tier 1 (IT Park Portals):** 416 card(s) across Infopark, Technopark, Cyberpark Kozhikode, UL CyberPark
+- **Tier 1 (IT Park Portals):** 431 card(s) across Infopark, Technopark, Cyberpark Kozhikode, UL CyberPark
 - **Tier 2 (Enterprise ATS):** 12 verified ATS companies (6-platform engine)
 - **Candidates Verified via Groq:** 0
 - **New Openings Found (Match >= 45%):** 0
