@@ -328,5 +328,49 @@
     "directJobLink": "https://www.naukri.com/job-listings-immediate-openings-for-quality-analyst-hexaware-technologies-chennai-2-to-6-years-021226053857",
     "hrEmail": "",
     "firstSeen": "2026-12-25T11:44:03.848Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-api-automation-testing-3-5-yrs-infosys-pune-chennai-bengaluru-3-to-5-years-040926000062",
+    "titleKey": "infosys:::apiautomationtesting35yrs",
+    "fingerprint": "https://www.naukri.com/job-listings-api-automation-testing-3-5-yrs-infosys-pune-chennai-bengaluru-3-to-5-years-040926000062",
+    "companyName": "Infosys",
+    "jobTitle": "Api Automation Testing- 3-5 yrs",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-api-automation-testing-3-5-yrs-infosys-pune-chennai-bengaluru-3-to-5-years-040926000062",
+    "hrEmail": "",
+    "firstSeen": "2026-12-26T11:10:12.925Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-lead-qa-automation-engineer-oracle-luxoft-india-llp-mumbai-pune-chennai-5-to-10-years-241226927323",
+    "titleKey": "luxoft:::seniorleadqaautomationengineeroracle",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-lead-qa-automation-engineer-oracle-luxoft-india-llp-mumbai-pune-chennai-5-to-10-years-241226927323",
+    "companyName": "Luxoft",
+    "jobTitle": "Senior/Lead QA Automation Engineer (Oracle)",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-lead-qa-automation-engineer-oracle-luxoft-india-llp-mumbai-pune-chennai-5-to-10-years-241226927323",
+    "hrEmail": "",
+    "firstSeen": "2026-12-26T11:10:12.925Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-software-test-engineer-onzestt-services-hyderabad-chennai-bengaluru-5-to-10-years-251226011188",
+    "titleKey": "onzesttservices:::softwaretestengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-software-test-engineer-onzestt-services-hyderabad-chennai-bengaluru-5-to-10-years-251226011188",
+    "companyName": "Onzestt Services",
+    "jobTitle": "Software Test Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-software-test-engineer-onzestt-services-hyderabad-chennai-bengaluru-5-to-10-years-251226011188",
+    "hrEmail": "",
+    "firstSeen": "2026-12-26T11:10:12.925Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-mobile-test-engineer-infosys-hyderabad-chennai-bengaluru-3-to-8-years-240426030634",
+    "titleKey": "infosys:::mobiletestengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-mobile-test-engineer-infosys-hyderabad-chennai-bengaluru-3-to-8-years-240426030634",
+    "companyName": "Infosys",
+    "jobTitle": "Mobile Test Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-mobile-test-engineer-infosys-hyderabad-chennai-bengaluru-3-to-8-years-240426030634",
+    "hrEmail": "",
+    "firstSeen": "2026-12-26T11:10:12.925Z"
   }
 ]
