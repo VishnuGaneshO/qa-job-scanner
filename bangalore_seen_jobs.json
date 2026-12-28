@@ -1119,5 +1119,16 @@
     "directJobLink": "https://www.sutherlandglobal.com/careers",
     "hrEmail": "",
     "firstSeen": "2026-12-24T11:01:59.063Z"
+  },
+  {
+    "urlKey": "https://www.fivetran.com/careers/job?gh_jid=7999076003",
+    "titleKey": "fivetran:::seniorsoftwaredevelopmentengineerintest",
+    "fingerprint": "https://www.fivetran.com/careers/job?gh_jid=7999076003",
+    "companyName": "Fivetran",
+    "jobTitle": "Senior Software Development Engineer in Test",
+    "location": "Bengaluru / India Remote",
+    "directJobLink": "https://www.fivetran.com/careers/job?gh_jid=7999076003",
+    "hrEmail": "",
+    "firstSeen": "2026-12-28T12:36:23.593Z"
   }
 ]
