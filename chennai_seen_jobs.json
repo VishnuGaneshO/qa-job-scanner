@@ -493,5 +493,82 @@
     "directJobLink": "https://www.naukri.com/job-listings-sdet-testing-capital-market-sightspectrum-mumbai-pune-chennai-4-to-12-years-291226009132",
     "hrEmail": "",
     "firstSeen": "2026-12-29T12:53:43.378Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-python-qa-sdet-aziro-pune-chennai-bengaluru-5-to-10-years-291226014172",
+    "titleKey": "aziro:::pythonqasdet",
+    "fingerprint": "https://www.naukri.com/job-listings-python-qa-sdet-aziro-pune-chennai-bengaluru-5-to-10-years-291226014172",
+    "companyName": "Aziro",
+    "jobTitle": "Python QA - SDET",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-python-qa-sdet-aziro-pune-chennai-bengaluru-5-to-10-years-291226014172",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-qa-automation-testing-engineer-claritytts-chennai-6-to-10-years-301226014637",
+    "titleKey": "claritytts:::qaautomationtestingengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-qa-automation-testing-engineer-claritytts-chennai-6-to-10-years-301226014637",
+    "companyName": "Claritytts",
+    "jobTitle": "QA Automation Testing Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-qa-automation-testing-engineer-claritytts-chennai-6-to-10-years-301226014637",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://fa-ertb-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/27747",
+    "titleKey": "photon:::qaautomationengineerwebapp",
+    "fingerprint": "https://fa-ertb-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/27747",
+    "companyName": "Photon",
+    "jobTitle": "QA Automation Engineer (Web & App)",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://fa-ertb-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/job/27747",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-qa-playwright-virtusa-hyderabad-chennai-bengaluru-6-to-11-years-301226012198",
+    "titleKey": "virtusa:::qaplaywright",
+    "fingerprint": "https://www.naukri.com/job-listings-qa-playwright-virtusa-hyderabad-chennai-bengaluru-6-to-11-years-301226012198",
+    "companyName": "Virtusa",
+    "jobTitle": "QA - Playwright",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-qa-playwright-virtusa-hyderabad-chennai-bengaluru-6-to-11-years-301226012198",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-quality-assurance-automation-engineer-cognizant-chennai-4-to-9-years-301226014125",
+    "titleKey": "cognizant:::seniorqualityassuranceautomationengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-quality-assurance-automation-engineer-cognizant-chennai-4-to-9-years-301226014125",
+    "companyName": "Cognizant",
+    "jobTitle": "Senior Quality Assurance Automation Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-quality-assurance-automation-engineer-cognizant-chennai-4-to-9-years-301226014125",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-sdet-engineer-signitives-it-solutions-hyderabad-chennai-bengaluru-5-to-10-years-301226017734",
+    "titleKey": "signitivesitsolutions:::sdetengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-sdet-engineer-signitives-it-solutions-hyderabad-chennai-bengaluru-5-to-10-years-301226017734",
+    "companyName": "Signitives It Solutions",
+    "jobTitle": "Sdet Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-sdet-engineer-signitives-it-solutions-hyderabad-chennai-bengaluru-5-to-10-years-301226017734",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-qa-developer-naukri-assist-bangalore-rural-chennai-bengaluru-4-to-13-years-301226011257",
+    "titleKey": "naukriassist:::qadeveloper",
+    "fingerprint": "https://www.naukri.com/job-listings-qa-developer-naukri-assist-bangalore-rural-chennai-bengaluru-4-to-13-years-301226011257",
+    "companyName": "Naukri Assist",
+    "jobTitle": "QA Developer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-qa-developer-naukri-assist-bangalore-rural-chennai-bengaluru-4-to-13-years-301226011257",
+    "hrEmail": "",
+    "firstSeen": "2026-12-30T12:04:58.172Z"
   }
 ]
