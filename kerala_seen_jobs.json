@@ -731,5 +731,27 @@
     "directJobLink": "https://technopark.in/job-details/35035?job=QA%20Engineer",
     "hrEmail": "hr@stackmod.io",
     "firstSeen": "2026-12-24T10:46:48.332Z"
+  },
+  {
+    "urlKey": "https://technopark.in/job-details/35117?job=Quality+Assurance+Engineer+%2FSenior+QA+Engineer",
+    "titleKey": "jobposting:::qualityassuranceengineerseniorqaengineer",
+    "fingerprint": "https://technopark.in/job-details/35117?job=Quality+Assurance+Engineer+%2FSenior+QA+Engineer",
+    "companyName": "Job Posting",
+    "jobTitle": "Quality Assurance Engineer /Senior QA Engineer",
+    "location": "Trivandrum",
+    "directJobLink": "https://technopark.in/job-details/35117?job=Quality%20Assurance%20Engineer%20%2FSenior%20QA%20Engineer",
+    "hrEmail": "careers@techversantinfotech.com",
+    "firstSeen": "2026-12-30T11:01:35.457Z"
+  },
+  {
+    "urlKey": "https://technopark.in/job-details/35131?job=Test+Automation+Lead",
+    "titleKey": "jobposting:::testautomationlead",
+    "fingerprint": "https://technopark.in/job-details/35131?job=Test+Automation+Lead",
+    "companyName": "Job Posting",
+    "jobTitle": "Test Automation Lead",
+    "location": "Trivandrum",
+    "directJobLink": "https://technopark.in/job-details/35131?job=Test%20Automation%20Lead",
+    "hrEmail": "jemi.john@experionglobal.com",
+    "firstSeen": "2026-12-30T11:01:35.457Z"
   }
 ]
