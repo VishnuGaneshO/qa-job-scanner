@@ -570,5 +570,71 @@
     "directJobLink": "https://www.naukri.com/job-listings-qa-developer-naukri-assist-bangalore-rural-chennai-bengaluru-4-to-13-years-301226011257",
     "hrEmail": "",
     "firstSeen": "2026-12-30T12:04:58.172Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-automation-tester-srs-infoway-chennai-5-to-8-years-311226916312",
+    "titleKey": "srsinfoway:::automationtester",
+    "fingerprint": "https://www.naukri.com/job-listings-automation-tester-srs-infoway-chennai-5-to-8-years-311226916312",
+    "companyName": "SRS Infoway",
+    "jobTitle": "Automation Tester",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-automation-tester-srs-infoway-chennai-5-to-8-years-311226916312",
+    "hrEmail": "",
+    "firstSeen": "2026-12-31T12:35:51.995Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-qa-release-lead-cgi-information-systems-and-management-consultants-chennai-9-to-14-years-311226916880",
+    "titleKey": "cgi:::qareleaselead",
+    "fingerprint": "https://www.naukri.com/job-listings-qa-release-lead-cgi-information-systems-and-management-consultants-chennai-9-to-14-years-311226916880",
+    "companyName": "CGI",
+    "jobTitle": "QA Release Lead",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-qa-release-lead-cgi-information-systems-and-management-consultants-chennai-9-to-14-years-311226916880",
+    "hrEmail": "",
+    "firstSeen": "2026-12-31T12:35:51.995Z"
+  },
+  {
+    "urlKey": "https://www.accenture.com/in-en/careers/jobdetails?id=ATCI-5820652-S2082004_en&title=Quality+Engineer+%28Tester%2C+Manual%29&SRC=RECNau",
+    "titleKey": "accenture:::qualityengineertestermanual",
+    "fingerprint": "https://www.accenture.com/in-en/careers/jobdetails?id=ATCI-5820652-S2082004_en&title=Quality+Engineer+%28Tester%2C+Manual%29&SRC=RECNau",
+    "companyName": "Accenture",
+    "jobTitle": "Quality Engineer (Tester, Manual)",
+    "location": "Chennai",
+    "directJobLink": "https://www.accenture.com/in-en/careers/jobdetails?id=ATCI-5820652-S2082004_en&title=Quality+Engineer+%28Tester%2C+Manual%29&SRC=RECNau",
+    "hrEmail": "",
+    "firstSeen": "2026-12-31T12:35:51.995Z"
+  },
+  {
+    "urlKey": "https://jobs.smartrecruiters.com/NielsenIQ/744000169392610-software-test-engineer",
+    "titleKey": "nielseniq:::softwaretestengineer",
+    "fingerprint": "https://jobs.smartrecruiters.com/NielsenIQ/744000169392610-software-test-engineer",
+    "companyName": "NielsenIQ",
+    "jobTitle": "Software Test Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://nielseniq.com/global/en/careers/",
+    "hrEmail": "",
+    "firstSeen": "2026-12-31T12:35:51.995Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-ate-testing-engineer-anlage-infotech-visakhapatnam-chennai-bengaluru-3-to-8-years-301226027808",
+    "titleKey": "anlageinfotech:::atetestingengineer",
+    "fingerprint": "https://www.naukri.com/job-listings-ate-testing-engineer-anlage-infotech-visakhapatnam-chennai-bengaluru-3-to-8-years-301226027808",
+    "companyName": "Anlage Infotech",
+    "jobTitle": "Ate Testing Engineer",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-ate-testing-engineer-anlage-infotech-visakhapatnam-chennai-bengaluru-3-to-8-years-301226027808",
+    "hrEmail": "",
+    "firstSeen": "2026-12-31T12:35:51.995Z"
+  },
+  {
+    "urlKey": "https://www.naukri.com/job-listings-senior-mobile-qa-engineer-sdet-luxoft-india-llp-mumbai-pune-chennai-7-to-12-years-311226916783",
+    "titleKey": "luxoft:::seniormobileqaengineersdet",
+    "fingerprint": "https://www.naukri.com/job-listings-senior-mobile-qa-engineer-sdet-luxoft-india-llp-mumbai-pune-chennai-7-to-12-years-311226916783",
+    "companyName": "Luxoft",
+    "jobTitle": "Senior Mobile QA Engineer / SDET",
+    "location": "Chennai / India Remote",
+    "directJobLink": "https://www.naukri.com/job-listings-senior-mobile-qa-engineer-sdet-luxoft-india-llp-mumbai-pune-chennai-7-to-12-years-311226916783",
+    "hrEmail": "",
+    "firstSeen": "2026-12-31T12:35:51.995Z"
   }
 ]
